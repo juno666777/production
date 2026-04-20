@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{common :: header}">
+</head>
+<body class="bg-light">
+    <div th:replace="~{common :: navbar}"></div>
+
+    <div class="container py-5">
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-5">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h1 class="fw-bold mb-0" th:text="${post.title}">标题</h1>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-light text-muted fw-normal me-3" th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                                <!-- 删除按钮：作者或管理员可见 -->
+                                <form th:if="${currentUsername != null and (post.user != null and (currentUsername == post.user.username or isAdmin))}" 
+                                      th:action="@{'/forum/' + ${post.id} + '/delete'}" method="post" 
+                                      onsubmit="return confirm('确定要删除这个提问吗？');">
+                                    <button type="submit" class="btn btn-link text-danger p-0 border-0 text-decoration-none">
+                                        <i class="bi bi-trash me-1"></i>删除
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 45px; height: 45px;">
+                                <i class="bi bi-person-fill fs-4"></i>
+                            </div>
+                            <span class="fw-bold fs-5 text-primary" th:text="${post.user?.username}">用户名</span>
+                        </div>
+                        
+                        <!-- 帖子内容和图片 -->
+                        <div class="post-detail-content mb-5">
+                            <p class="fs-5 text-dark lh-lg mb-4" style="white-space: pre-wrap;" th:text="${post.content}">内容</p>
+                            <div th:if="${post.imageUrl}" class="mb-4 text-center">
+                                <img th:src="${post.imageUrl}" class="img-fluid rounded-3 shadow-sm" alt="帖子图片" style="max-height: 600px; cursor: pointer;" onclick="window.open(this.src)">
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex align-items-center border-top pt-4">
+                            <form th:action="@{'/forum/' + ${post.id} + '/like'}" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm rounded-pill px-4 py-2 me-3 d-flex align-items-center"
+                                        th:classappend="${isLiked} ? 'btn-primary' : 'btn-outline-primary'">
+                                    <i class="bi me-2" th:classappend="${isLiked} ? 'bi-hand-thumbs-up-fill' : 'bi-hand-thumbs-up'"></i>
+                                    <span th:text="${isLiked ? '已赞' : '赞'}">赞</span>
+                                    <span class="ms-1 badge rounded-pill bg-white text-primary ms-1" th:text="${post.likes.size()}">0</span>
+                                </button>
+                            </form>
+                            <span class="text-muted">
+                                <i class="bi bi-chat-dots me-1"></i>
+                                <span th:text="${post.comments.size()}">0</span> 评论
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="comments-section">
+                    <h3 class="fw-bold mb-4">
+                        <i class="bi bi-chat-square-text me-2 text-primary"></i>所有评论
+                    </h3>
+                    
+                    <!-- 朋友圈风格评论发表框 -->
+                    <div class="card border-0 shadow-sm mb-4" sec:authorize="isAuthenticated()">
+                        <div class="card-body p-4">
+                            <form th:action="@{'/forum/' + ${post.id} + '/comment'}" method="post" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <textarea name="content" class="form-control border-0 bg-light p-3" rows="3" placeholder="我也来说一句..." required></textarea>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="image-upload-btn">
+                                        <input type="file" name="image" id="commentImage" class="d-none" accept="image/*" onchange="previewCommentImage(this)">
+                                        <label for="commentImage" class="btn btn-light btn-sm rounded-pill px-3 cursor-pointer">
+                                            <i class="bi bi-image me-1"></i>图片
+                                        </label>
+                                        <div id="commentImagePreview" class="d-none mt-2">
+                                            <img src="" class="img-fluid rounded-2 shadow-sm" style="max-height: 100px;">
+                                            <button type="button" class="btn-close btn-sm" onclick="clearCommentImage()"></button>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-sm">发布</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="comments-list">
+                        <div class="card border-0 shadow-sm mb-3" th:each="comment : ${comments}">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                            <i class="bi bi-person-fill"></i>
+                                        </div>
+                                        <span class="fw-bold text-primary" th:text="${comment.user?.username}">用户名</span>
+                                    </div>
+                                    <span class="small text-muted" th:text="${#temporals.format(comment.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                                </div>
+                                <div class="comment-content text-dark ps-4 ms-2">
+                                    <p class="mb-2" th:text="${comment.content}">内容</p>
+                                    <div th:if="${comment.imageUrl}" class="mt-2">
+                                        <img th:src="${comment.imageUrl}" class="img-fluid rounded-2 shadow-sm" style="max-height: 200px; cursor: pointer;" onclick="window.open(this.src)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(comments)}" class="text-center py-5 bg-white rounded-3 shadow-sm">
+                        <i class="bi bi-chat-left-dots fs-1 text-muted opacity-25 d-block mb-2"></i>
+                        <p class="text-muted mb-0">还没有评论哦，快来抢沙发吧！</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function previewCommentImage(input) {
+            const preview = document.querySelector('#commentImagePreview img');
+            const container = document.querySelector('#commentImagePreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    container.classList.remove('d-none');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        function clearCommentImage() {
+            document.querySelector('#commentImage').value = '';
+            document.querySelector('#commentImagePreview').classList.add('d-none');
+        }
+    </script>
+
+    <style>
+        .cursor-pointer { cursor: pointer; }
+    </style>
+
+    <div th:replace="~{common :: footer}"></div>
+</body>
+</html>

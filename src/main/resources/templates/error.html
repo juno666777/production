@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="display-1 text-muted mb-4"><i class="bi bi-exclamation-triangle"></i></div>
+            <h1 class="fw-bold mb-3" th:text="${status == 404 ? '页面未找到' : (status == 403 ? '访问受限' : '系统出错了')}">错误标题</h1>
+            <p class="lead text-secondary mb-5" th:text="${message}">错误详细描述...</p>
+            <a href="/" class="btn btn-primary btn-lg px-5">返回首页</a>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

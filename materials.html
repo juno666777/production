@@ -1,0 +1,284 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 课程资料系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans SC', sans-serif; background-color: #f8f9fa; }
+        .navbar { background-color: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .navbar-brand { font-weight: 700; color: #0d6efd; }
+        .card { border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .text-truncate-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">AI 课程系统</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-3 mb-lg-0">
+                <li class="nav-item"><a class="nav-link" href="/">首页</a></li>
+                <li class="nav-item"><a class="nav-link" href="/materials">课程资料</a></li>
+                <li class="nav-item"><a class="nav-link" href="/chat"><i class="bi bi-robot me-1"></i>AI 助手</a></li>
+                <!-- 只有管理员能看到后台入口 -->
+                
+            </ul>
+            <!-- 搜索框 -->
+            <form class="d-flex me-lg-3 mb-3 mb-lg-0" action="/materials" method="get">
+                <div class="input-group">
+                    <input class="form-control border-0 bg-light" type="search" name="keyword" placeholder="搜索资料..." aria-label="Search" value="">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+            <div class="d-flex align-items-center">
+                <!-- 未登录显示登录注册 -->
+                <div>
+                    <a href="/login" class="btn btn-outline-primary me-2">登录</a>
+                    <a href="/register" class="btn btn-primary">注册</a>
+                </div>
+                <!-- 已登录显示用户名和退出 -->
+                
+            </div>
+        </div>
+    </div>
+</nav>
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">全部课程资料</h2>
+            <p class="text-muted">在这里浏览我们所有的优质学习资源。</p>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-3 mb-4">
+            <div class="list-group shadow-sm">
+                <a href="/materials" class="list-group-item list-group-item-action active">所有分类</a>
+                <a href="/categories/1" 
+                   class="list-group-item list-group-item-action">人工智能</a><a href="/categories/2" 
+                   class="list-group-item list-group-item-action">后端开发</a><a href="/categories/3" 
+                   class="list-group-item list-group-item-action">前端开发</a><a href="/categories/4" 
+                   class="list-group-item list-group-item-action">数据库管理</a><a href="/categories/5" 
+                   class="list-group-item list-group-item-action">云原生与运维</a><a href="/categories/7" 
+                   class="list-group-item list-group-item-action">数学</a><a href="/categories/8" 
+                   class="list-group-item list-group-item-action">离散数学</a><a href="/categories/9" 
+                   class="list-group-item list-group-item-action">该课程内容属于逻辑学或数学的范畴。</a><a href="/categories/10" 
+                   class="list-group-item list-group-item-action">该课程内容属于布尔代数范畴。</a>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        
+                        <img src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">后端开发</span>
+                            <h5 class="card-title fw-bold">Spring Boot 3.0 企业级开发</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】本资料详细介绍了 Spring Boot 3.0 的新特性，重点讲解了虚拟线程及云原生部署方案。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/2">Spring Boot</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/1">Java</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/1" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        
+                        <img src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">人工智能</span>
+                            <h5 class="card-title fw-bold">Python 数据科学入门</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】深入探讨了 Python 在数据科学领域的应用，涵盖了从数据清洗到可视化呈现的全流程工具使用。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/3">Python</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/2" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        
+                        <img src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">人工智能</span>
+                            <h5 class="card-title fw-bold">RAG 架构与大模型应用</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】探讨了目前最流行的 RAG 架构，旨在通过外部知识库增强大模型的回答准确性与实时性。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/3">Python</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/4">机器学习</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/3" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        
+                        <img src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">前端开发</span>
+                            <h5 class="card-title fw-bold">React 18 性能优化指南</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】本资料聚焦于 React 18 的并发特性，提供了多项提升前端应用响应速度的实战优化技巧。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/5">React</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/4" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        
+                        <img src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">数据库管理</span>
+                            <h5 class="card-title fw-bold">MySQL 高性能索引设计</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】从底层原理出发，系统讲解了 MySQL 索引的优化策略，是后端开发者提升系统并发能力的必读指南。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/6">MySQL</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/5" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        <img src="" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2">人工智能</span>
+                            <h5 class="card-title fw-bold">ui</h5>
+                            <p class="card-text text-truncate-3 text-muted small">【AI 智能摘要】本课程资料深入探讨了相关核心概念，涵盖了 课程概述 从用户研究到高保真原型，全流程掌握现代 UI/UX 设计方法论。   核心内容   一、设计思维框架 1. 用户中心设计（UCD）    - 用户画像构建    - 用户旅... 等关键知识点，旨在帮助学习者构建系统的知识体系。</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/15">2h</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/16">用户研究报告</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/14">5h</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/20">ui</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/18">图层</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/19">个页面</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/12">app</a><a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   href="/tags/17">的预订流程</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3 d-flex justify-content-between">
+                            <a href="/materials/6" class="btn btn-outline-primary btn-sm flex-grow-1 me-2">查看详情</a>
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 分页组件 -->
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item disabled">
+                        <a class="page-link" href="/materials?page=-1&amp;keyword=">上一页</a>
+                    </li>
+                    <li class="page-item active">
+                        <a class="page-link" href="/materials?page=0&amp;keyword=">1</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=1&amp;keyword=">2</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=2&amp;keyword=">3</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=3&amp;keyword=">4</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=4&amp;keyword=">5</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=5&amp;keyword=">6</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=6&amp;keyword=">7</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=7&amp;keyword=">8</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=8&amp;keyword=">9</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=9&amp;keyword=">10</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=10&amp;keyword=">11</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="/materials?page=1&amp;keyword=">下一页</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    /*<![CDATA[*/
+    document.addEventListener('DOMContentLoaded', function() {
+        const keyword = null;
+        const totalElements = 64;
+        const container = document.querySelector('.container .row.mb-4 .col');
+        if (container) {
+            const info = document.createElement('p');
+            info.className = 'text-muted';
+            info.innerText = `共 ${totalElements} 条结果`;
+            container.appendChild(info);
+        }
+        if (totalElements === 0) {
+            const listRow = document.querySelector('.row > .col-md-9 > .row');
+            if (listRow) {
+                listRow.innerHTML = '<div class="col-12 text-center py-5 text-muted"><i class="bi bi-emoji-frown display-4"></i><p class="mt-2">没有找到相关资料，请尝试更换关键词或选择其他分类/标签。</p></div>';
+            }
+        }
+        if (keyword && keyword.trim() !== '') {
+            const contentAreas = document.querySelectorAll('.card-title, .card-text');
+            const regex = new RegExp(`(${keyword})`, 'gi');
+            
+            contentAreas.forEach(area => {
+                area.innerHTML = area.innerHTML.replace(regex, '<mark class="p-0 bg-warning text-dark">$1</mark>');
+            });
+        }
+    });
+    /*]]>*/
+</script>
+</body>
+</html>
+

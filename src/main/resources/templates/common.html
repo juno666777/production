@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="header">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 课程资料系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #f093fb;
+            --text-color: #333333;
+            --text-light: #6c757d;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --border-radius: 12px;
+            --shadow: 0 5px 20px rgba(0,0,0,0.05);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        /* 导航栏样式 */
+        .navbar {
+            background: rgba(255, 255, 255, 0.85) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 1rem 0;
+            transition: var(--transition);
+            z-index: 1030;
+        }
+        
+        .navbar.scrolled {
+            padding: 0.75rem 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.95) !important;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .navbar-brand i {
+            font-size: 1.8rem;
+        }
+        
+        .nav-link {
+            position: relative;
+            font-weight: 500;
+            color: var(--text-color) !important;
+            transition: var(--transition);
+            margin: 0 0.5rem;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+        }
+        
+        .nav-link.active {
+            color: var(--primary-color) !important;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: var(--transition);
+            transform: translateX(-50%);
+        }
+        
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 80%;
+        }
+        
+        /* 搜索框样式 */
+        .input-group {
+            position: relative;
+        }
+
+        .navbar-search {
+            width: 220px;
+        }
+        
+        .input-group .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: var(--border-radius);
+            padding: 0.75rem 1rem;
+            transition: var(--transition);
+        }
+        
+        .input-group .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .input-group .btn {
+            border-radius: var(--border-radius);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            color: white;
+            transition: var(--transition);
+        }
+        
+        .input-group .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        /* 下拉菜单样式 */
+        .dropdown-menu {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 0.5rem 0;
+            margin-top: 0.5rem !important;
+        }
+        
+        .dropdown-item {
+            padding: 0.75rem 1.5rem;
+            transition: var(--transition);
+        }
+        
+        .dropdown-item:hover {
+            background: rgba(102, 126, 234, 0.05);
+            color: var(--primary-color);
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-outline-primary {
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            background: transparent;
+        }
+        
+        .btn-outline-primary:hover {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        /* 卡片样式 */
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: var(--card-bg);
+        }
+        
+        .card:hover {
+            transform: translateY(-8px) scale(1.01);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+        }
+        
+        .card-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid #f1f3f4;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* 文本截断 */
+        .text-truncate-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* 标签样式 */
+        .badge {
+            border-radius: 20px;
+            font-weight: 500;
+            padding: 0.35em 0.75em;
+        }
+        
+        /* 表单样式 */
+        .form-control {
+            border-radius: var(--border-radius);
+            border: 2px solid #e9ecef;
+            transition: var(--transition);
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0.75rem 0;
+            }
+            
+            .nav-link {
+                margin: 0.25rem 0;
+            }
+            
+            .input-group {
+                margin-bottom: 1rem;
+            }
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f3f4;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c8cd;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8adb4;
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease forwards;
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-light sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <i class="bi bi-robot"></i>
+            AI 课程系统
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-3 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="/" data-path="/">
+                        <i class="bi bi-house me-1"></i>首页
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/materials" data-path="/materials">
+                        <i class="bi bi-book me-1"></i>课程资料
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/chat" data-path="/chat">
+                        <i class="bi bi-robot me-1"></i>AI 助手
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/forum" data-path="/forum">
+                        <i class="bi bi-chat-left-text-fill me-1"></i>交流社区
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/analytics/dashboard" data-path="/analytics">
+                        <i class="bi bi-bar-chart-line me-1"></i>学习分析
+                    </a>
+                </li>
+                <!-- 只有管理员能看到后台入口 -->
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" href="/admin" data-path="/admin">
+                        <i class="bi bi-gear-fill me-1"></i>管理后台
+                    </a>
+                </li>
+            </ul>
+            <!-- 搜索框 -->
+            <form class="d-flex me-lg-3 mb-3 mb-lg-0" action="/materials" method="get">
+                <div class="input-group navbar-search">
+                    <input class="form-control" type="search" name="keyword" placeholder="搜索资料..." aria-label="Search" th:value="${keyword}">
+                    <button class="btn" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+            <div class="d-flex align-items-center">
+                <!-- 未登录显示登录注册 -->
+                <div sec:authorize="!isAuthenticated()">
+                    <a href="/login" class="btn btn-outline-primary me-2">登录</a>
+                    <a href="/register" class="btn btn-primary">注册</a>
+                </div>
+                <!-- 已登录显示用户名和退出 -->
+                <div sec:authorize="isAuthenticated()" class="dropdown">
+                    <button class="btn btn-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle me-2"></i>
+                        <span sec:authentication="name">用户名</span>
+                        <span class="badge bg-primary text-white ms-2" sec:authorize="hasRole('ADMIN')">管理员</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="userDropdown">
+                        <li>
+                            <a class="dropdown-item" href="/profile">
+                                <i class="bi bi-person me-2"></i>个人中心
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" style="display: inline;">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-box-arrow-right me-2"></i>退出登录
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+    <!-- Toast 容器 -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast align-items-center text-white bg-success border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi bi-check-circle-fill me-2"></i><span id="toastMessage">操作成功！</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer th:fragment="footer" class="footer bg-dark text-white py-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h4 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill me-2"></i>AI课程系统</h4>
+                    <p class="text-white-50">智能化在线课程资料管理平台，让学习更高效、更精准。通过AI技术赋能教育，为每一位学习者提供个性化的学习体验。</p>
+                    <div class="social-links mt-3">
+                        <a href="#" class="text-white me-3"><i class="bi bi-github fs-5"></i></a>
+                        <a href="#" class="text-white me-3"><i class="bi bi-twitter fs-5"></i></a>
+                        <a href="#" class="text-white me-3"><i class="bi bi-wechat fs-5"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <h6 class="fw-bold mb-3">快速链接</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li class="mb-2"><a href="/" class="text-white-50 text-decoration-none">首页</a></li>
+                        <li class="mb-2"><a href="/materials" class="text-white-50 text-decoration-none">课程资料</a></li>
+                        <li class="mb-2"><a href="/chat" class="text-white-50 text-decoration-none">AI助手</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <h6 class="fw-bold mb-3">学习资源</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li class="mb-2"><a href="/materials" class="text-white-50 text-decoration-none">全部课程</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">热门标签</a></li>
+                        <li class="mb-2"><a href="#" class="text-white-50 text-decoration-none">最新发布</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-4">
+                    <h6 class="fw-bold mb-3">联系我们</h6>
+                    <ul class="list-unstyled footer-contact">
+                        <li class="mb-2 text-white-50"><i class="bi bi-envelope me-2"></i>contact@aicourse.com</li>
+                        <li class="mb-2 text-white-50"><i class="bi bi-geo-alt me-2"></i>北京市海淀区</li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="my-4 border-secondary">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0 text-white-50">&copy; 2026 AI课程系统. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0 text-white-50">Powered by AI Technology</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script th:fragment="toast-script">
+        function showToast(message, type = 'success') {
+            const toastEl = document.getElementById('liveToast');
+            const toastMsg = document.getElementById('toastMessage');
+            
+            if (type === 'danger') {
+                toastEl.classList.replace('bg-success', 'bg-danger');
+            } else {
+                toastEl.classList.replace('bg-danger', 'bg-success');
+            }
+            
+            toastMsg.textContent = message;
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        // 自动检测 URL 参数显示提示
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('saved')) showToast('资料保存成功！');
+            if (urlParams.has('deleted')) showToast('资料已成功删除！');
+            if (urlParams.has('passwordChanged')) showToast('登录密码修改成功！');
+            if (urlParams.has('favorited')) showToast('收藏状态已更新！');
+        });
+        
+        // 导航栏滚动效果
+        window.addEventListener('scroll', () => {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+        
+        // 页面加载动画
+        document.addEventListener('DOMContentLoaded', () => {
+            const elements = document.querySelectorAll('.fade-in');
+            elements.forEach((element, index) => {
+                element.style.animationDelay = `${index * 0.1}s`;
+            });
+        });
+        
+        // 导航栏激活状态
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentPath = window.location.pathname;
+            console.log('当前路径:', currentPath);
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            console.log('找到的导航链接数量:', navLinks.length);
+            
+            // 先移除所有链接的active类
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // 为匹配的链接添加active类
+            navLinks.forEach(link => {
+                const path = link.getAttribute('data-path');
+                console.log('链接路径:', path, '链接文本:', link.textContent.trim());
+                if (path) {
+                    if (path === '/' && currentPath === '/') {
+                        console.log('匹配首页');
+                        link.classList.add('active');
+                    } else if (path !== '/' && currentPath.startsWith(path)) {
+                        console.log('匹配路径:', path);
+                        link.classList.add('active');
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

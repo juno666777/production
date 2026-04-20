@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <div th:replace="~{common :: header}"></div>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css">
+    <style>
+        .EasyMDEContainer .editor-preview-active, .EasyMDEContainer .editor-preview-active-side {
+            background: #fff;
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row mb-5">
+        <div class="col-md-8 mx-auto">
+            <div class="card p-4 shadow-sm border-0">
+                <div class="card-body">
+                    <h2 class="card-title fw-bold text-primary mb-4 text-center">录入课程资料 (管理员)</h2>
+                    <form th:action="@{/admin/materials}" method="post">
+                        <div class="mb-4">
+                            <label for="title" class="form-label fw-bold text-secondary">资料标题</label>
+                            <input type="text" class="form-control form-control-lg" id="title" name="title" placeholder="请输入课程资料的标题" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="category" class="form-label fw-bold text-secondary">课程分类（留空则使用AI自动分析）</label>
+                            <select class="form-select form-select-lg" id="category" name="categoryId">
+                                <option value="">-- 不选择，使用AI自动分析 --</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}">分类</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="content" class="form-label fw-bold text-secondary">课程内容 (支持 Markdown)</label>
+                            <textarea id="markdown-editor" name="content" class="form-control" rows="10"></textarea>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary">封面图片地址</label>
+                            <input type="text" class="form-control" name="imageUrl" placeholder="例如：/uploads/图片文件名.png 或 https://example.com/图片链接">
+                        </div>
+                        
+                        <!-- 文件上传表单 -->
+                        <div class="mt-4 card border-0 shadow-sm p-4">
+                            <h3 class="card-title fw-bold text-primary mb-3">上传本地图片</h3>
+                            <div class="input-group">
+                                <input type="file" id="fileUpload" class="form-control" accept="image/*">
+                                <button type="button" id="uploadBtn" class="btn btn-outline-secondary">上传</button>
+                            </div>
+                            <div id="uploadMessage" class="mt-2" style="display: none;"></div>
+                            <div id="fileUrlContainer" class="mt-2" style="display: none;">
+                                <p>上传成功！图片地址：<span id="fileUrl"></span></p>
+                                <p class="text-muted">请复制上面的地址到图片地址输入框</p>
+                                <button type="button" id="copyUrlBtn" class="btn btn-sm btn-outline-primary">复制地址</button>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-5">
+                            <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">保存并提取标签 (AI)</button>
+                            <a href="/" class="btn btn-link text-secondary text-decoration-none text-center">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js"></script>
+<script>
+        const easyMDE = new EasyMDE({
+            element: document.getElementById('markdown-editor'),
+            placeholder: "在这里输入课程资料内容，支持 Markdown 语法...",
+            spellChecker: false,
+            autosave: {
+                enabled: true,
+                uniqueId: "admin-material-new",
+            },
+            renderingConfig: {
+                codeSyntaxHighlighting: true
+            }
+        });
+
+        // 图片上传处理
+        document.getElementById('uploadBtn').addEventListener('click', function() {
+            const fileInput = document.getElementById('fileUpload');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showMessage('请选择要上传的图片', 'info');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/admin/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 显示图片 URL
+                    document.getElementById('fileUrl').textContent = data.fileUrl;
+                    document.getElementById('fileUrlContainer').style.display = 'block';
+                    
+                    // 自动填充到封面图片地址输入框
+                    const imageUrlInput = document.querySelector('input[name="imageUrl"]');
+                    if (imageUrlInput) {
+                        imageUrlInput.value = data.fileUrl;
+                    }
+                    
+                    showMessage('上传成功！图片地址已自动填充到输入框', 'success');
+                } else {
+                    showMessage(data.message || '上传失败', 'error');
+                }
+            })
+            .catch(error => {
+                showMessage('上传失败：' + error.message, 'error');
+            });
+        });
+
+        // 复制图片地址到剪贴板
+        document.getElementById('copyUrlBtn').addEventListener('click', function() {
+            const fileUrl = document.getElementById('fileUrl').textContent;
+            navigator.clipboard.writeText(fileUrl)
+                .then(() => {
+                    showMessage('图片地址已复制到剪贴板', 'success');
+                })
+                .catch(err => {
+                    showMessage('复制失败：' + err.message, 'error');
+                });
+        });
+
+        // 显示消息
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('uploadMessage');
+            messageDiv.textContent = message;
+            messageDiv.className = 'mt-2 alert';
+            
+            if (type === 'success') {
+                messageDiv.classList.add('alert-success');
+            } else if (type === 'error') {
+                messageDiv.classList.add('alert-danger');
+            } else {
+                messageDiv.classList.add('alert-info');
+            }
+            
+            messageDiv.style.display = 'block';
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+                messageDiv.className = 'mt-2';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

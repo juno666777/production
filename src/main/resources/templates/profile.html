@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+
+<div class="profile-page">
+    <div class="profile-header">
+        <div class="container">
+            <div class="profile-header-content">
+                <div class="profile-avatar">
+                    <div class="avatar-circle">
+                        <i class="bi bi-person-circle display-1"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h1 class="profile-username" th:text="${user.username}">用户名</h1>
+                    <div class="profile-roles">
+                        <span th:each="role : ${user.roles}" class="role-badge" th:text="${role.name}">角色</span>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <span class="stat-value" th:text="${favorites?.size() ?: 0}">0</span>
+                            <span class="stat-label">收藏</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" th:text="${recentActions?.size() ?: 0}">0</span>
+                            <span class="stat-label">学习记录</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" th:text="${badgeValue ?: 0}">0</span>
+                            <span class="stat-label">可用勋章值</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                        <i class="bi bi-key me-2"></i>修改密码
+                    </button>
+                    <a href="/profile/错题本" class="btn btn-warning btn-lg ms-2">
+                        <i class="bi bi-bookmark-check me-2"></i>错题本
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row">
+            <!-- 左侧边栏 -->
+            <div class="col-lg-3 col-md-4">
+                <div class="sidebar-card">
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-title">账户信息</h4>
+                        <div class="info-item">
+                            <i class="bi bi-calendar-check"></i>
+                            <span>账号状态: <strong>正常</strong></span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>安全级别: <strong>高</strong></span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-clock"></i>
+                            <span>注册时间: <strong>2024-01-01</strong></span>
+                        </div>
+                    </div>
+                    
+                    <div class="sidebar-section">
+                        <h4 class="sidebar-title">学习概览</h4>
+                        <div class="progress-item">
+                            <div class="progress-label">
+                                <span>学习完成率</span>
+                                <span>30%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: 30%"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label">
+                                <span>学习活跃度</span>
+                                <span>75%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar bg-success" style="width: 75%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧内容区 -->
+            <div class="col-lg-9 col-md-8">
+                <!-- 我的勋章 -->
+                <div class="content-card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="bi bi-award text-warning me-2"></i>我的勋章
+                        </h3>
+                        <div class="card-actions">
+                            <span class="text-muted">
+                                可用勋章值：
+                                <span class="fw-bold text-primary" th:text="${badgeValue ?: 0}">0</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(userBadges)}" class="empty-state">
+                            <div class="empty-icon">
+                                <i class="bi bi-emoji-smile display-4"></i>
+                            </div>
+                            <h4>还没有勋章</h4>
+                            <p>完成课程考核并一次性全对，就能获得对应课程的专属勋章。</p>
+                            <a href="/materials" class="btn btn-primary">去参加课程考核</a>
+                        </div>
+                        <div class="favorites-grid" th:if="${not #lists.isEmpty(userBadges)}">
+                            <div class="favorite-card" th:each="ub : ${userBadges}">
+                                <div class="favorite-card-content">
+                                    <div class="favorite-card-header">
+                                        <h5 class="favorite-card-title mb-1">
+                                            <i class="bi bi-award text-warning me-2"></i>
+                                            <span th:text="${ub.badge.name}">勋章名称</span>
+                                        </h5>
+                                    </div>
+                                    <div class="favorite-card-meta mb-1">
+                                        <span class="category-badge" th:text="${ub.badge.material != null ? ub.badge.material.title : '通用勋章'}">课程</span>
+                                        <span class="favorite-date">
+                                            获得于
+                                            <span th:text="${#dates.format(ub.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                                        </span>
+                                    </div>
+                                    <p class="small text-muted mb-1" th:text="${ub.badge.description}">勋章描述</p>
+                                    <span class="badge bg-light text-primary border">
+                                        价值 <span th:text="${ub.badge.value}">10</span> 勋章值
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我的兑换 -->
+                <div class="content-card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="bi bi-gift text-primary me-2"></i>我的兑换
+                        </h3>
+                        <div class="card-actions">
+                            <span class="text-muted" th:text="'共 ' + ${userRewards?.size() ?: 0} + ' 次兑换'">共 0 次兑换</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(userRewards)}" class="empty-state">
+                            <div class="empty-icon">
+                                <i class="bi bi-gift display-4"></i>
+                            </div>
+                            <h4>暂无兑换记录</h4>
+                            <p>在勋章商店中兑换奖品后，记录会显示在这里</p>
+                            <a href="/profile#shop" class="btn btn-primary">去勋章商店</a>
+                        </div>
+                        <div class="favorites-grid" th:if="${not #lists.isEmpty(userRewards)}">
+                            <div class="favorite-card" th:each="ur : ${userRewards}">
+                                <div class="favorite-card-content">
+                                    <div class="favorite-card-header">
+                                        <h5 class="favorite-card-title mb-1">
+                                            <i class="bi bi-gift text-primary me-2"></i>
+                                            <span th:text="${ur.reward.name}">奖品名称</span>
+                                        </h5>
+                                    </div>
+                                    <div class="favorite-card-meta mb-1">
+                                        <span class="category-badge" th:text="${ur.status}">状态</span>
+                                        <span class="favorite-date">
+                                            兑换于
+                                            <span th:text="${#dates.format(ur.createdAt, 'yyyy-MM-dd HH:mm')}">时间</span>
+                                        </span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>兑换码：</strong>
+                                        <span class="badge bg-light text-primary border" th:text="${ur.redeemCode}">ABC12345</span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>联系微信：</strong>
+                                        <span class="badge bg-light text-success border">19924142129</span>
+                                    </div>
+                                    <p class="small text-muted mb-2" th:text="${ur.reward.description}">奖品描述</p>
+                                    <span class="badge bg-light text-primary border">
+                                        消耗 <span th:text="${ur.reward.costValue}">10</span> 勋章值
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 勋章商店 -->
+                <div id="shop" class="content-card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="bi bi-shop text-success me-2"></i>勋章商店
+                        </h3>
+                        <div class="card-actions">
+                            <span class="text-muted">
+                                当前可用勋章值：
+                                <span class="fw-bold text-primary" th:text="${badgeValue ?: 0}">0</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(rewards)}" class="empty-state">
+                            <div class="empty-icon">
+                                <i class="bi bi-bag-dash display-4"></i>
+                            </div>
+                            <h4>暂时没有可兑换的奖品</h4>
+                            <p>管理员可以在后台配置奖品，学生即可在这里使用勋章兑换。</p>
+                        </div>
+                        <div class="favorites-grid" th:if="${not #lists.isEmpty(rewards)}">
+                            <div class="favorite-card" th:each="reward : ${rewards}">
+                                <div class="favorite-card-content">
+                                    <div class="favorite-card-header">
+                                        <h5 class="favorite-card-title mb-1" th:text="${reward.name}">奖品名称</h5>
+                                    </div>
+                                    <p class="small text-muted mb-2" th:text="${reward.description}">奖品描述</p>
+                                    <div class="favorite-card-meta mb-2">
+                                        <span class="badge bg-light text-primary border">
+                                            需要 <span th:text="${reward.costValue}">10</span> 勋章值
+                                        </span>
+                                        <span class="favorite-date" th:if="${reward.stock != null}">
+                                            库存：
+                                            <span th:text="${reward.stock}">0</span>
+                                        </span>
+                                        <span class="favorite-date" th:if="${reward.stock == null}">
+                                            虚拟奖品（不限量）
+                                        </span>
+                                    </div>
+                                    <form th:action="@{'/shop/rewards/' + ${reward.id} + '/redeem'}" method="post">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-success"
+                                                th:disabled="${badgeValue < reward.costValue || (reward.stock != null && reward.stock <= 0)}">
+                                            兑换奖品
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 收藏资料 -->
+                <div class="content-card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="bi bi-heart-fill text-danger me-2"></i>我的收藏
+                        </h3>
+                        <div class="card-actions">
+                            <span class="text-muted" th:text="'共 ' + ${favorites?.size() ?: 0} + ' 个收藏'">共 0 个收藏</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="favorites-grid" th:if="${not #lists.isEmpty(favorites)}">
+                            <div th:each="fav : ${favorites}" class="favorite-card">
+                                <div class="favorite-card-image">
+                                    <img th:src="${fav.material.imageUrl ?: 'https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=400&q=80'}" alt="课程封面">
+                                </div>
+                                <div class="favorite-card-content">
+                                    <div class="favorite-card-header">
+                                        <h5 class="favorite-card-title">
+                                            <a th:href="@{'/materials/' + ${fav.material.id}}" th:text="${fav.material.title}">课程标题</a>
+                                        </h5>
+                                        <form th:action="@{'/materials/' + ${fav.material.id} + '/favorite?fromProfile=true'}" method="post">
+                                            <button type="submit" class="btn-remove">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div class="favorite-card-meta">
+                                        <span class="category-badge" th:text="${fav.material.category?.name ?: '未分类'}">分类</span>
+                                        <span class="favorite-date">收藏于 2024-01-01</span>
+                                    </div>
+                                    <div class="favorite-card-tags">
+                                        <span th:each="tag : ${fav.material.tags}" class="tag" th:text="${tag.name}">标签</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(favorites)}" class="empty-state">
+                            <div class="empty-icon">
+                                <i class="bi bi-heartbreak display-4"></i>
+                            </div>
+                            <h4>暂无收藏资料</h4>
+                            <p>浏览课程资料时，点击收藏按钮来保存您感兴趣的内容</p>
+                            <a href="/materials" class="btn btn-primary">去浏览课程</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 最近学习记录 -->
+                <div class="content-card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="bi bi-clock-history text-primary me-2"></i>最近学习记录
+                        </h3>
+                        <div class="card-actions">
+                            <span class="text-muted" th:text="'共 ' + ${recentActions?.size() ?: 0} + ' 条记录'">共 0 条记录</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline" th:if="${not #lists.isEmpty(recentActions)}">
+                            <div th:each="action : ${recentActions}" class="timeline-item">
+                                <div class="timeline-icon">
+                                    <i class="bi bi-eye"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-header">
+                                        <h5 class="timeline-title">
+                                            <a th:href="@{'/materials/' + ${action.material.id}}" th:text="${action.material.title}">课程标题</a>
+                                        </h5>
+                                        <span class="timeline-time" th:text="${#dates.format(action.createdAt, 'yyyy-MM-dd HH:mm')}">2024-01-01 12:00</span>
+                                    </div>
+                                    <div class="timeline-meta">
+                                        <span class="category-badge" th:text="${action.material.category?.name ?: '未分类'}">分类</span>
+                                        <span class="action-type">浏览</span>
+                                    </div>
+                                    <div class="timeline-tags">
+                                        <span th:each="tag : ${action.material.tags}" class="tag" th:text="${tag.name}">标签</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(recentActions)}" class="empty-state">
+                            <div class="empty-icon">
+                                <i class="bi bi-journal-x display-4"></i>
+                            </div>
+                            <h4>暂无学习记录</h4>
+                            <p>快去开启您的学习之旅吧！</p>
+                            <a href="/materials" class="btn btn-primary">开始学习</a>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form th:action="@{/profile/change-password}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">修改登录密码</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <div class="mb-3">
+                        <label class="form-label">当前密码</label>
+                        <input type="password" name="oldPassword" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">新密码</label>
+                        <input type="password" name="newPassword" class="form-control" required minlength="6">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{common :: toast-script}"></div>
+
+<style>
+/* 个人中心页面样式 */
+.profile-page {
+    min-height: 100vh;
+    background: #f8f9fa;
+}
+
+.profile-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 4rem 0;
+    margin-bottom: -50px;
+}
+
+.profile-header-content {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    color: #333;
+}
+
+.profile-avatar {
+    flex-shrink: 0;
+}
+
+.avatar-circle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+}
+
+.profile-info {
+    flex-grow: 1;
+}
+
+.profile-username {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.profile-roles {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.role-badge {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.profile-stats {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #667eea;
+}
+
+.stat-label {
+    display: block;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.profile-actions {
+    flex-shrink: 0;
+}
+
+/* 侧边栏样式 */
+.sidebar-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.sidebar-section {
+    margin-bottom: 2rem;
+}
+
+.sidebar-section:last-child {
+    margin-bottom: 0;
+}
+
+.sidebar-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: #333;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    color: #6c757d;
+}
+
+.info-item i {
+    color: #667eea;
+}
+
+.progress-item {
+    margin-bottom: 1rem;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.progress {
+    height: 8px;
+    border-radius: 4px;
+    background: #f1f3f4;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+/* 内容卡片样式 */
+.content-card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #f1f3f4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+}
+
+.card-actions {
+    font-size: 0.875rem;
+}
+
+.card-body {
+    padding: 2rem;
+}
+
+/* 收藏卡片样式 */
+.favorites-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+
+.favorite-card {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.favorite-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border-color: #667eea;
+}
+
+.favorite-card-image {
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 120px;
+}
+
+.favorite-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.favorite-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.favorite-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    flex-grow: 1;
+    margin-right: 1rem;
+}
+
+.favorite-card-title a {
+    color: #333;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.favorite-card-title a:hover {
+    color: #667eea;
+}
+
+.btn-remove {
+    background: none;
+    border: none;
+    color: #dc3545;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.btn-remove:hover {
+    background: #dc3545;
+    color: white;
+}
+
+.favorite-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.category-badge {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+}
+
+.favorite-date {
+    font-size: 0.75rem;
+}
+
+.favorite-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.tag {
+    background: #f1f3f4;
+    color: #333;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+}
+
+/* 时间线样式 */
+.timeline {
+    position: relative;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 20px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 60px;
+    margin-bottom: 2rem;
+}
+
+.timeline-icon {
+    position: absolute;
+    left: 10px;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #667eea;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    z-index: 1;
+}
+
+.timeline-content {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 1.5rem;
+    border: 1px solid #e9ecef;
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.timeline-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    flex-grow: 1;
+    margin-right: 1rem;
+}
+
+.timeline-title a {
+    color: #333;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.timeline-title a:hover {
+    color: #667eea;
+}
+
+.timeline-time {
+    font-size: 0.75rem;
+    color: #6c757d;
+}
+
+.timeline-meta {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.action-type {
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+}
+
+.timeline-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* 空状态样式 */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #6c757d;
+}
+
+.empty-icon {
+    margin-bottom: 1.5rem;
+    color: #e9ecef;
+}
+
+.empty-state h4 {
+    margin-bottom: 0.75rem;
+    color: #333;
+}
+
+.empty-state p {
+    margin-bottom: 2rem;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .profile-header-content {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .profile-stats {
+        justify-content: center;
+    }
+    
+    .favorites-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+}
+</style>
+</body>
+</html>

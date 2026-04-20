@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{common :: header}">
+    <title>学习分析 - AI课程系统</title>
+    <style>
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .analysis-section {
+            display: none;
+        }
+        .mindmap-container {
+            height: 500px;
+            width: 100%;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            overflow: auto;
+        }
+        .node {
+            cursor: pointer;
+        }
+        .node circle {
+            fill: #fff;
+            stroke: #667eea;
+            stroke-width: 2px;
+        }
+        .node text {
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+        }
+        .link {
+            fill: none;
+            stroke: #ccc;
+            stroke-width: 1.5px;
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">学习分析</h2>
+            <p class="text-muted">基于您的学习行为，为您提供个性化的学习分析和建议。</p>
+        </div>
+    </div>
+    
+    <!-- 分析按钮 -->
+    <div class="row mb-4">
+        <div class="col text-center">
+            <button id="analyzeBtn" class="btn btn-primary btn-lg">
+                <i class="bi bi-bar-chart-line me-2"></i>开始学习分析并生成思维导图
+            </button>
+        </div>
+    </div>
+    
+    <!-- 加载动画 -->
+    <div id="loadingContainer" class="row mb-4" style="display: none;">
+        <div class="col">
+            <div class="loading-container">
+                <div class="loading-spinner"></div>
+                <p class="text-muted">正在分析您的学习数据并生成思维导图，请稍候...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 分析结果 -->
+    <div id="analysisResult" class="analysis-section">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">学习行为分析</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="noDataSection" style="display: none;">
+                            <p class="text-center text-muted">您还没有学习记录，开始学习后将为您生成学习分析。</p>
+                        </div>
+                        <div id="analysisContent" style="display: none;">
+                            <div class="mb-3">
+                                <h5>学习概况</h5>
+                                <p>总学习次数：<span id="totalActions"></span>次</p>
+                                <p>总学习时长：<span id="totalLearningMinutes"></span>分钟</p>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h5>课程偏好</h5>
+                                <ul id="categoryPreference" class="list-group"></ul>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <h5>标签偏好</h5>
+                                <div id="tagPreference" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <div class="mb-3 mt-4">
+                                <h5>能力偏好雷达图</h5>
+                                <canvas id="radarChart" width="400" height="400"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0">AI 学习建议</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="aiAnalysis" class="text-muted"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h4 class="mb-0">个性化学习计划</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="learningPlan" class="text-muted"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <h4 class="mb-0">基于知识图谱的学习路径</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="mindMapLoading" style="display: none;" class="text-center py-4">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <p class="mt-2 text-muted">正在生成思维导图，请稍候...</p>
+                        </div>
+                        <div id="mindMapError" style="display: none;" class="text-center py-4">
+                            <p class="text-danger" id="mindMapErrorMessage"></p>
+                        </div>
+                        <div id="mindMapContainer" class="mindmap-container" style="display: none;"></div>
+                        <div id="learningPathDescription" style="display: none;" class="mt-4">
+                            <h5>学习路径说明</h5>
+                            <div id="pathDescriptionContent" class="text-muted"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row" th:if="${recommendedMaterials}">
+        <div class="col">
+            <h3 class="fw-bold mb-3">推荐课程</h3>
+            <div class="row">
+                <div class="col-md-4 mb-4" th:each="material : ${recommendedMaterials}">
+                    <div class="card h-100 shadow-sm border-0">
+                        <img th:if="${material.imageUrl}" th:src="${material.imageUrl}" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <img th:if="${material.imageUrl} == null" src="https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2" th:text="${material.category?.name ?: '未分类'}">分类</span>
+                            <h5 class="card-title fw-bold" th:text="${material.title}">标题</h5>
+                            <p class="card-text text-truncate-3 text-muted small" th:text="${material.summary ?: material.content}">摘要...</p>
+                            <div class="mt-2">
+                                <a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none" 
+                                   th:each="tag : ${material.tags}" 
+                                   th:href="@{'/tags/' + ${tag.id}}"
+                                   th:text="${tag.name}">标签</a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3">
+                            <a th:href="@{'/materials/' + ${material.id}}" class="btn btn-outline-primary btn-sm w-100">查看详情</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingContainer = document.getElementById('loadingContainer');
+        const analysisResult = document.getElementById('analysisResult');
+        let radarChartInstance = null;
+        
+        if (analyzeBtn) {
+            analyzeBtn.addEventListener('click', function() {
+                // 显示加载动画
+                analyzeBtn.style.display = 'none';
+                loadingContainer.style.display = 'block';
+                
+                // 发送分析请求
+                fetch('/analytics/analyze')
+                    .then(response => response.json())
+                    .then(data => {
+                        // 隐藏加载动画
+                        loadingContainer.style.display = 'none';
+                        analysisResult.style.display = 'block';
+                        
+                        if (data.success) {
+                            const analysis = data.analysis;
+                            const learningPlan = data.learningPlan;
+                            
+                            // 显示分析结果
+                            if (analysis.status === 'no_data') {
+                                document.getElementById('noDataSection').style.display = 'block';
+                                document.getElementById('analysisContent').style.display = 'none';
+                            } else {
+                                document.getElementById('noDataSection').style.display = 'none';
+                                document.getElementById('analysisContent').style.display = 'block';
+                                
+                                // 填充学习概况
+                                document.getElementById('totalActions').textContent = analysis.totalActions;
+                                document.getElementById('totalLearningMinutes').textContent = analysis.totalLearningMinutes;
+                                
+                                // 填充课程偏好
+                                const categoryPreference = document.getElementById('categoryPreference');
+                                categoryPreference.innerHTML = '';
+                                const categoryLabels = [];
+                                const categoryData = [];
+                                Object.entries(analysis.categoryPreference)
+                                    .sort((a, b) => b[1] - a[1])
+                                    .slice(0, 5)
+                                    .forEach(([key, value]) => {
+                                        const li = document.createElement('li');
+                                        li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                        li.innerHTML = `
+                                            <span>${key}</span>
+                                            <span class="badge bg-primary">${value}次</span>
+                                        `;
+                                        categoryPreference.appendChild(li);
+                                        categoryLabels.push(key);
+                                        categoryData.push(value);
+                                    });
+                                
+                                // 渲染雷达图
+                                const ctx = document.getElementById('radarChart').getContext('2d');
+                                if (radarChartInstance) {
+                                    radarChartInstance.destroy();
+                                }
+                                radarChartInstance = new Chart(ctx, {
+                                    type: 'radar',
+                                    data: {
+                                        labels: categoryLabels.length > 0 ? categoryLabels : ['暂无数据'],
+                                        datasets: [{
+                                            label: '能力偏好指数',
+                                            data: categoryData.length > 0 ? categoryData : [0],
+                                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                                            borderColor: 'rgb(54, 162, 235)',
+                                            pointBackgroundColor: 'rgb(54, 162, 235)',
+                                            pointBorderColor: '#fff',
+                                            pointHoverBackgroundColor: '#fff',
+                                            pointHoverBorderColor: 'rgb(54, 162, 235)'
+                                        }]
+                                    },
+                                    options: {
+                                        elements: {
+                                            line: { borderWidth: 3 }
+                                        }
+                                    }
+                                });
+                                
+                                // 填充标签偏好
+                                const tagPreference = document.getElementById('tagPreference');
+                                tagPreference.innerHTML = '';
+                                Object.entries(analysis.tagPreference)
+                                    .sort((a, b) => b[1] - a[1])
+                                    .slice(0, 10)
+                                    .forEach(([key, value]) => {
+                                        const span = document.createElement('span');
+                                        span.className = 'badge bg-secondary';
+                                        span.textContent = `${key} (${value})`;
+                                        tagPreference.appendChild(span);
+                                    });
+                            }
+                            
+                            // 填充AI学习建议
+                            document.getElementById('aiAnalysis').textContent = analysis.aiAnalysis || 'AI分析暂时不可用';
+                            
+                            // 填充学习计划
+                        document.getElementById('learningPlan').textContent = learningPlan;
+                        
+                        // 自动生成思维导图
+                        generateMindMap();
+                        
+                        // 更新推荐课程
+                        updateRecommendedCourses();
+                        } else {
+                            // 显示错误信息
+                            alert(data.message || '分析失败，请稍后重试');
+                            analyzeBtn.style.display = 'block';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('分析请求失败:', error);
+                        loadingContainer.style.display = 'none';
+                        analyzeBtn.style.display = 'block';
+                        alert('分析请求失败，请稍后重试');
+                    });
+            });
+        }
+        
+        // 生成思维导图函数
+        function generateMindMap() {
+            console.log('开始生成思维导图');
+            // 显示加载动画
+            document.getElementById('mindMapLoading').style.display = 'block';
+            document.getElementById('mindMapError').style.display = 'none';
+            document.getElementById('mindMapContainer').style.display = 'none';
+            document.getElementById('learningPathDescription').style.display = 'none';
+            
+            // 显示分析结果部分
+            analysisResult.style.display = 'block';
+            
+            // 发送生成思维导图请求
+            fetch('/analytics/learning-path')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('思维导图API响应:', data);
+                    // 隐藏加载动画
+                    document.getElementById('mindMapLoading').style.display = 'none';
+                    
+                    if (data.success) {
+                        // 解析AI响应，提取思维导图数据和路径说明
+                        const aiResponse = data.aiResponse;
+                        console.log('AI响应:', aiResponse);
+                        
+                        // 显示路径说明
+                        document.getElementById('pathDescriptionContent').textContent = aiResponse;
+                        document.getElementById('learningPathDescription').style.display = 'block';
+                        
+                        // 基于学习分析结果生成思维导图数据
+                        const mindMapData = generateMindMapFromAnalysis();
+                        
+                        // 显示思维导图
+                        console.log('显示思维导图');
+                        document.getElementById('mindMapContainer').style.display = 'block';
+                        renderMindMap(mindMapData);
+                    } else {
+                        // 显示错误信息
+                        document.getElementById('mindMapErrorMessage').textContent = data.message || '生成思维导图失败，请稍后重试';
+                        document.getElementById('mindMapError').style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('生成思维导图请求失败:', error);
+                    document.getElementById('mindMapLoading').style.display = 'none';
+                    document.getElementById('mindMapErrorMessage').textContent = '生成思维导图请求失败，请稍后重试';
+                    document.getElementById('mindMapError').style.display = 'block';
+                });
+        }
+        
+        // 基于学习分析结果生成思维导图数据
+        function generateMindMapFromAnalysis() {
+            // 从分析结果中提取数据
+            const totalActions = document.getElementById('totalActions').textContent;
+            const categoryPreference = document.getElementById('categoryPreference');
+            const tagPreference = document.getElementById('tagPreference');
+            
+            // 提取课程偏好
+            const categories = [];
+            const categoryItems = categoryPreference.querySelectorAll('li');
+            categoryItems.forEach(item => {
+                const categoryName = item.querySelector('span').textContent;
+                categories.push(categoryName);
+            });
+            
+            // 提取标签偏好
+            const tags = [];
+            const tagItems = tagPreference.querySelectorAll('span');
+            tagItems.forEach(item => {
+                const tagName = item.textContent.split(' ')[0];
+                tags.push(tagName);
+            });
+            
+            console.log('课程偏好:', categories);
+            console.log('标签偏好:', tags);
+            
+            // 生成思维导图数据
+            const mindMapData = {
+                "name": "学习路径",
+                "children": []
+            };
+            
+            // 添加课程偏好作为核心知识点
+            categories.forEach((category, index) => {
+                if (index < 3) { // 只取前3个课程偏好
+                    const categoryNode = {
+                        "name": category,
+                        "children": []
+                    };
+                    
+                    // 添加相关标签作为子知识点
+                    tags.slice(index * 2, index * 2 + 2).forEach(tag => {
+                        if (tag) {
+                            categoryNode.children.push({"name": tag});
+                        }
+                    });
+                    
+                    mindMapData.children.push(categoryNode);
+                }
+            });
+            
+            console.log('生成的思维导图数据:', mindMapData);
+            return mindMapData;
+        }
+        
+        // 获取与学习路径相关的课程
+        function getRelatedCourses() {
+            // 从分析结果中提取数据
+            const categoryPreference = document.getElementById('categoryPreference');
+            const tagPreference = document.getElementById('tagPreference');
+            
+            // 提取课程偏好
+            const categories = [];
+            const categoryItems = categoryPreference.querySelectorAll('li');
+            categoryItems.forEach(item => {
+                const categoryName = item.querySelector('span').textContent;
+                categories.push(categoryName);
+            });
+            
+            // 提取标签偏好
+            const tags = [];
+            const tagItems = tagPreference.querySelectorAll('span');
+            tagItems.forEach(item => {
+                const tagName = item.textContent.split(' ')[0];
+                tags.push(tagName);
+            });
+            
+            // 这里可以添加API请求，获取与这些分类和标签相关的课程
+            // 由于没有现成的API，我们暂时使用推荐课程部分的数据
+            console.log('获取相关课程:', categories, tags);
+        }
+        
+        // 更新推荐课程
+        function updateRecommendedCourses() {
+            console.log('更新推荐课程');
+            // 从分析结果中提取数据
+            const categoryPreference = document.getElementById('categoryPreference');
+            const tagPreference = document.getElementById('tagPreference');
+            
+            // 提取课程偏好
+            const categories = [];
+            const categoryItems = categoryPreference.querySelectorAll('li');
+            categoryItems.forEach(item => {
+                const categoryName = item.querySelector('span').textContent;
+                categories.push(categoryName);
+            });
+            
+            // 提取标签偏好
+            const tags = [];
+            const tagItems = tagPreference.querySelectorAll('span');
+            tagItems.forEach(item => {
+                const tagName = item.textContent.split(' ')[0];
+                tags.push(tagName);
+            });
+            
+            console.log('课程偏好:', categories);
+            console.log('标签偏好:', tags);
+            
+            // 发送请求获取相关课程
+            fetch('/materials/related', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ categories, tags })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('相关课程响应:', data);
+                if (data.success && data.courses) {
+                    updateRecommendedCoursesUI(data.courses);
+                } else {
+                    console.error('获取相关课程失败:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('获取相关课程失败:', error);
+                // 显示错误信息
+                alert('获取相关课程失败，请稍后重试');
+            });
+        }
+        
+        // 更新推荐课程UI
+        function updateRecommendedCoursesUI(courses) {
+            console.log('更新推荐课程UI:', courses);
+            // 找到推荐课程容器
+            const recommendedCoursesContainer = document.querySelector('h3.fw-bold.mb-3');
+            if (recommendedCoursesContainer && recommendedCoursesContainer.textContent.trim() === '推荐课程') {
+                const coursesRow = recommendedCoursesContainer.nextElementSibling;
+                if (coursesRow && coursesRow.classList.contains('row')) {
+                    // 清空现有课程
+                    coursesRow.innerHTML = '';
+                    
+                    // 添加新课程
+                    courses.forEach(course => {
+                        const courseCol = document.createElement('div');
+                        courseCol.className = 'col-md-4 mb-4';
+                        courseCol.innerHTML = `
+                            <div class="card h-100 shadow-sm border-0">
+                                <img src="${course.imageUrl || 'https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80'}" class="card-img-top" alt="封面图" style="height:180px;object-fit:cover;">
+                                <div class="card-body">
+                                    <span class="badge bg-primary mb-2">${course.category || '未分类'}</span>
+                                    <h5 class="card-title fw-bold">${course.title}</h5>
+                                    <p class="card-text text-truncate-3 text-muted small">${course.summary || course.content || ''}</p>
+                                    <div class="mt-2">
+                                        ${course.tags ? course.tags.map(tag => `<a class="badge rounded-pill bg-light text-dark border me-1 text-decoration-none">${tag}</a>`).join('') : ''}
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-white border-0 pb-3">
+                                    <a href="/materials/${course.id}" class="btn btn-outline-primary btn-sm w-100">查看详情</a>
+                                </div>
+                            </div>
+                        `;
+                        coursesRow.appendChild(courseCol);
+                    });
+                    console.log('推荐课程更新成功');
+                } else {
+                    console.error('找不到推荐课程行元素');
+                }
+            } else {
+                console.error('找不到推荐课程容器');
+            }
+        }
+        
+
+        
+        // 渲染思维导图
+        function renderMindMap(data) {
+            console.log('开始渲染思维导图:', data);
+            const container = document.getElementById('mindMapContainer');
+            // 清空容器
+            container.innerHTML = '';
+            
+            // 确保容器有高度
+            container.style.height = '500px';
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            
+            console.log('容器尺寸:', width, 'x', height);
+            
+            // 创建SVG
+            const svg = d3.select(container)
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+            
+            // 创建力导向图
+            const simulation = d3.forceSimulation()
+                .force('link', d3.forceLink().id(d => d.name).distance(100))
+                .force('charge', d3.forceManyBody().strength(-300))
+                .force('center', d3.forceCenter(width / 2, height / 2));
+            
+            // 转换数据为节点和链接
+            const nodes = [];
+            const links = [];
+            
+            function processNode(node, parent) {
+                nodes.push(node);
+                if (parent) {
+                    links.push({ source: parent.name, target: node.name });
+                }
+                if (node.children) {
+                    node.children.forEach(child => processNode(child, node));
+                }
+            }
+            
+            processNode(data);
+            
+            console.log('节点数量:', nodes.length, '链接数量:', links.length);
+            
+            // 创建链接
+            const link = svg.append('g')
+                .selectAll('line')
+                .data(links)
+                .enter()
+                .append('line')
+                .attr('class', 'link')
+                .attr('stroke', '#ccc')
+                .attr('stroke-width', 1.5);
+            
+            // 创建节点
+            const node = svg.append('g')
+                .selectAll('g')
+                .data(nodes)
+                .enter()
+                .append('g')
+                .attr('class', 'node')
+                .call(d3.drag()
+                    .on('start', dragstarted)
+                    .on('drag', dragged)
+                    .on('end', dragended));
+            
+            // 添加节点圆圈
+            node.append('circle')
+                .attr('r', 20)
+                .attr('fill', '#fff')
+                .attr('stroke', '#667eea')
+                .attr('stroke-width', 2);
+            
+            // 添加节点文本
+            node.append('text')
+                .attr('dy', 5)
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '12px')
+                .attr('font-family', 'Arial, sans-serif')
+                .text(d => d.name);
+            
+            // 更新力导向图
+            simulation
+                .nodes(nodes)
+                .on('tick', ticked);
+            
+            simulation.force('link')
+                .links(links);
+            
+            // 力导向图更新函数
+            function ticked() {
+                link
+                    .attr('x1', d => d.source.x)
+                    .attr('y1', d => d.source.y)
+                    .attr('x2', d => d.target.x)
+                    .attr('y2', d => d.target.y);
+                
+                node
+                    .attr('transform', d => `translate(${d.x},${d.y})`);
+            }
+            
+            // 拖拽函数
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+            
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+            
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+            
+            console.log('思维导图渲染完成');
+        }
+    });
+</script>
+</body>
+</html>

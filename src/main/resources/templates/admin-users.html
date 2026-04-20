@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold"><i class="bi bi-people me-2"></i>用户管理</h2>
+            <p class="text-muted">查看系统中注册的所有用户及其所属角色权限。</p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>用户名</th>
+                        <th>所属角色</th>
+                        <th>账号状态</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${users}">
+                        <td class="ps-4" th:text="${u.id}">1</td>
+                        <td class="fw-bold" th:text="${u.username}">username</td>
+                        <td>
+                            <span th:each="role : ${u.roles}" class="badge bg-info text-dark me-1 d-inline-flex align-items-center">
+                                <span th:text="${role.name}">ROLE</span>
+                                <form th:action="@{/admin/users/remove-role}" method="post" class="ms-2">
+                                    <input type="hidden" name="userId" th:value="${u.id}">
+                                    <input type="hidden" name="roleId" th:value="${role.id}">
+                                    <button type="submit" class="btn btn-link btn-sm p-0 text-danger" title="移除该角色">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </form>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>正常</span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <form th:action="@{/admin/users/assign-role}" method="post" class="d-flex justify-content-end">
+                                <input type="hidden" name="userId" th:value="${u.id}">
+                                <select name="roleId" class="form-select form-select-sm w-auto me-2">
+                                    <option th:each="r : ${allRoles}" th:value="${r.id}" th:text="${r.name}">ROLE_USER</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">赋予角色</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<div th:replace="~{common :: toast-script}"></div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('roleAssigned')) showToast('角色已赋予');
+        if (urlParams.has('roleRemoved')) showToast('角色已移除', 'danger');
+    });
+</script>
+</body>
+</html>

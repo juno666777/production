@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}">
+</head>
+<body class="bg-light">
+    <div th:replace="~{common :: navbar}"></div>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-5">
+                        <h1 class="fw-bold mb-4 text-center">发表新动态</h1>
+                        <form th:action="@{/forum/new}" th:object="${post}" method="post" enctype="multipart/form-data">
+                            <div class="mb-4">
+                                <label for="title" class="form-label fw-bold">标题</label>
+                                <input type="text" th:field="*{title}" class="form-control border-0 bg-light p-3 rounded-3" id="title" placeholder="给你的动态起个标题吧" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="content" class="form-label fw-bold">正文内容</label>
+                                <textarea th:field="*{content}" class="form-control border-0 bg-light p-3 rounded-3" id="content" rows="6" placeholder="分享你的学习心得或疑问..." required></textarea>
+                            </div>
+                            <div class="mb-5">
+                                <label class="form-label fw-bold">上传图片</label>
+                                <div class="image-upload-wrapper border-2 border-dashed rounded-3 p-4 text-center bg-light">
+                                    <input type="file" name="image" id="image" class="d-none" accept="image/*" onchange="previewImage(this)">
+                                    <label for="image" class="cursor-pointer mb-0">
+                                        <div id="imagePreview" class="mb-2 d-none">
+                                            <img src="" class="img-fluid rounded-3 shadow-sm" style="max-height: 200px;">
+                                        </div>
+                                        <div id="uploadPlaceholder">
+                                            <i class="bi bi-image fs-1 text-muted d-block mb-2"></i>
+                                            <span class="text-muted">点击选择或拖拽图片上传</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-3 d-md-flex justify-content-md-end">
+                                <a href="/forum" class="btn btn-outline-secondary rounded-pill px-5">取消</a>
+                                <button type="submit" class="btn btn-primary rounded-pill px-5 shadow-sm">发表动态</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function previewImage(input) {
+            const preview = document.querySelector('#imagePreview img');
+            const previewContainer = document.querySelector('#imagePreview');
+            const placeholder = document.querySelector('#uploadPlaceholder');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    previewContainer.classList.remove('d-none');
+                    placeholder.classList.add('d-none');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    </script>
+
+    <style>
+        .border-dashed {
+            border-style: dashed !important;
+        }
+        .cursor-pointer {
+            cursor: pointer;
+        }
+    </style>
+
+    <div th:replace="~{common :: footer}"></div>
+</body>
+</html>

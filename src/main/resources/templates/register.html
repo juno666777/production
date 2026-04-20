@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .register-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .register-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .form-control {
+            border-radius: 10px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        .form-control:focus {
+            border-color: #11998e;
+            box-shadow: 0 0 0 4px rgba(17, 153, 142, 0.1);
+        }
+        .btn-register {
+            border-radius: 10px;
+            padding: 14px;
+            font-weight: 600;
+            font-size: 16px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(17, 153, 142, 0.4);
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #999;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .divider span {
+            padding: 0 15px;
+            font-size: 14px;
+        }
+        .password-strength {
+            height: 6px;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+    </style>
+</head>
+<body class="register-container d-flex align-items-center">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="row g-0">
+                    <div class="col-lg-6">
+                        <div class="card register-card h-100 p-5 d-flex flex-column justify-content-center bg-white">
+                            <div class="text-center mb-4">
+                                <img src="https://cdn-icons-png.flaticon.com/512/3022/3022268.png" alt="Logo" style="width: 80px; height: 80px;">
+                                <h2 class="mt-3 fw-bold text-dark">创建账户</h2>
+                                <p class="text-muted">加入我们，开始您的学习之旅</p>
+                            </div>
+                            
+                            <div th:if="${error}" class="alert alert-danger d-flex align-items-center" role="alert">
+                                <i class="fas fa-exclamation-circle me-2"></i>
+                                <span th:text="${error}"></span>
+                            </div>
+                            
+                            <div th:if="${success}" class="alert alert-success d-flex align-items-center" role="alert">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <span th:text="${success}"></span>
+                            </div>
+                            
+                            <form th:action="@{/register}" method="post">
+                                <div class="mb-3">
+                                    <label for="username" class="form-label fw-semibold">
+                                        <i class="fas fa-user me-2 text-success"></i>用户名
+                                    </label>
+                                    <input type="text" class="form-control" id="username" name="username" 
+                                           placeholder="请设置用户名（至少3个字符）" required minlength="3" autocomplete="username">
+                                    <div class="form-text">用户名将用于登录和展示</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password" class="form-label fw-semibold">
+                                        <i class="fas fa-lock me-2 text-success"></i>密码
+                                    </label>
+                                    <input type="password" class="form-control" id="password" name="password" 
+                                           placeholder="请设置密码（至少6个字符）" required minlength="6" autocomplete="new-password"
+                                           onkeyup="checkPasswordStrength()">
+                                    <div class="password-strength mt-2" id="passwordStrength"></div>
+                                    <div class="form-text">密码强度：<span id="strengthText">请输入密码</span></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="confirmPassword" class="form-label fw-semibold">
+                                        <i class="fas fa-lock me-2 text-success"></i>确认密码
+                                    </label>
+                                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" 
+                                           placeholder="请再次输入密码" required autocomplete="new-password"
+                                           oninput="checkPasswordMatch()">
+                                    <div class="form-text" id="matchText"></div>
+                                </div>
+                                <div class="mb-4 form-check">
+                                    <input type="checkbox" class="form-check-input" id="agree" required>
+                                    <label class="form-check-label" for="agree">
+                                        我同意 <a href="#" class="text-decoration-none">服务条款</a> 和 <a href="#" class="text-decoration-none">隐私政策</a>
+                                    </label>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-register w-100 text-white">
+                                    <i class="fas fa-user-plus me-2"></i>注 册
+                                </button>
+                            </form>
+                            
+                            <div class="divider my-4">
+                                <span>或者</span>
+                            </div>
+                            
+                            <div class="text-center">
+                                <p class="mb-0 text-muted">已有账号？
+                                    <a href="/login" class="text-decoration-none fw-bold text-success">立即登录</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-6 d-none d-lg-flex bg-white flex-column justify-content-center p-5">
+                        <div class="text-center">
+                            <h3 class="fw-bold mb-4">加入在线课程系统</h3>
+                            
+                            <div class="row g-4 mt-3">
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="feature-icon bg-success bg-opacity-10 text-success me-3">
+                                            <i class="fas fa-graduation-cap"></i>
+                                        </div>
+                                        <div class="text-start">
+                                            <h6 class="mb-1 fw-bold">终身学习</h6>
+                                            <p class="mb-0 small text-muted">随时随地获取知识</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="feature-icon bg-primary bg-opacity-10 text-primary me-3">
+                                            <i class="fas fa-certificate"></i>
+                                        </div>
+                                        <div class="text-start">
+                                            <h6 class="mb-1 fw-bold">优质认证</h6>
+                                            <p class="mb-0 small text-muted">获得专业课程证书</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="feature-icon bg-warning bg-opacity-10 text-warning me-3">
+                                            <i class="fas fa-users"></i>
+                                        </div>
+                                        <div class="text-start">
+                                            <h6 class="mb-1 fw-bold">社区互动</h6>
+                                            <p class="mb-0 small text-muted">与志同道合者交流</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="feature-icon bg-info bg-opacity-10 text-info me-3">
+                                            <i class="fas fa-mobile-alt"></i>
+                                        </div>
+                                        <div class="text-start">
+                                            <h6 class="mb-1 fw-bold">多端同步</h6>
+                                            <p class="mb-0 small text-muted">电脑手机随时学习</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-5 p-4 bg-light rounded">
+                                <p class="mb-2 text-muted small">已有超过</p>
+                                <h2 class="fw-bold text-success mb-2">10,000+</h2>
+                                <p class="mb-0 text-muted">用户加入我们的平台</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function checkPasswordStrength() {
+        const password = document.getElementById('password').value;
+        const strengthBar = document.getElementById('passwordStrength');
+        const strengthText = document.getElementById('strengthText');
+        
+        let strength = 0;
+        if (password.length >= 6) strength++;
+        if (password.length >= 10) strength++;
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+        if (/\d/.test(password)) strength++;
+        if (/[^a-zA-Z0-9]/.test(password)) strength++;
+        
+        const colors = ['#dc3545', '#ffc107', '#fd7e14', '#20c997', '#198754'];
+        const texts = ['非常弱', '弱', '一般', '良好', '强'];
+        
+        strengthBar.style.width = (strength * 20) + '%';
+        strengthBar.style.backgroundColor = colors[Math.min(strength - 1, 4)] || '#dc3545';
+        strengthText.textContent = texts[Math.min(strength - 1, 4)] || '请输入密码';
+        strengthText.style.color = colors[Math.min(strength - 1, 4)] || '#dc3545';
+    }
+    
+    function checkPasswordMatch() {
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        const matchText = document.getElementById('matchText');
+        
+        if (confirmPassword.length === 0) {
+            matchText.textContent = '';
+            return;
+        }
+        
+        if (password === confirmPassword) {
+            matchText.textContent = '✓ 密码匹配';
+            matchText.className = 'form-text text-success';
+        } else {
+            matchText.textContent = '✗ 密码不匹配';
+            matchText.className = 'form-text text-danger';
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/">首页</a></li>
+                    <li class="breadcrumb-item"><a href="/materials">所有资料</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" th:text="${material.title}">详情</li>
+                </ol>
+            </nav>
+            <div class="card p-4 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="badge bg-primary fs-6" th:text="${material.category?.name ?: '未分类'}">分类</span>
+                        <div class="d-flex align-items-center">
+                            <!-- 下载 Word 资料按钮 -->
+                            <a th:href="@{'/materials/' + ${material.id} + '/download-docx'}"
+                               class="btn btn-sm btn-outline-primary me-3">
+                                <i class="bi bi-file-earmark-word"></i>
+                                下载Word资料
+                            </a>
+                            <!-- 收藏按钮 -->
+                            <form th:action="@{'/materials/' + ${material.id} + '/favorite'}" method="post" class="me-3" sec:authorize="isAuthenticated()">
+                                <button type="submit" class="btn btn-sm" th:classappend="${isFavorited ? 'btn-danger' : 'btn-outline-danger'}">
+                                    <i class="bi" th:classappend="${isFavorited ? 'bi-heart-fill' : 'bi-heart'}"></i>
+                                    <span th:text="${isFavorited ? '已收藏' : '加入收藏'}">收藏</span>
+                                </button>
+                            </form>
+                            <!-- 课程考核按钮 -->
+                            <a th:href="@{'/materials/' + ${material.id} + '/quiz'}"
+                               class="btn btn-sm btn-success me-3"
+                               sec:authorize="isAuthenticated()">
+                                <i class="bi bi-patch-question"></i>
+                                开始考核
+                            </a>
+                            <div class="text-muted small">
+                                发布日期: <span th:text="${#dates.format(material.createdAt, 'yyyy-MM-dd HH:mm')}">日期</span>
+                            </div>
+                        </div>
+                    </div>
+                    <h1 class="card-title fw-bold mb-4 display-6" th:text="${material.title}">资料标题</h1>
+                    <div class="mb-4">
+                        <span class="badge rounded-pill bg-light text-dark border me-2 py-2 px-3 ai-tag" th:each="tag : ${material.tags}">
+                            <i class="bi bi-robot text-primary me-1" style="font-size: 0.8rem;"></i>
+                            <span th:text="${tag.name}">标签</span>
+                        </span>
+                    </div>
+                    <!-- AI 摘要展示 -->
+                    <div class="alert alert-light border-start border-primary border-4 mb-4 py-3 position-relative overflow-hidden ai-summary-box" th:if="${material.summary}">
+                        <div class="position-absolute top-0 end-0 opacity-10 p-2">
+                            <i class="bi bi-cpu fs-1 text-primary"></i>
+                        </div>
+                        <h6 class="fw-bold text-primary mb-2 d-flex align-items-center">
+                            <i class="bi bi-robot me-2 ai-bounce"></i>AI 智能摘要
+                        </h6>
+                        <p class="small mb-0 text-secondary" style="line-height: 1.8; position: relative; z-index: 1;" th:text="${material.summary}">摘要内容...</p>
+                    </div>
+                    <hr class="my-4">
+                    <div class="card-text lh-lg text-secondary markdown-content" th:utext="${renderedContent}">
+                        详细内容...
+                    </div>
+                    <div class="mt-5 text-center">
+                        <a href="/materials" class="btn btn-outline-secondary btn-lg px-5">返回列表</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 相关课程推荐 -->
+            <div class="mt-5" th:if="${not #lists.isEmpty(relatedMaterials)}">
+                <h4 class="fw-bold mb-4"><i class="bi bi-link-45deg me-2 text-primary"></i>相关课程推荐</h4>
+                <div class="row">
+                    <div class="col-md-4 mb-4" th:each="rel : ${relatedMaterials}">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold">
+                                    <a th:href="@{'/materials/' + ${rel.id}}" class="text-decoration-none text-dark stretched-link" th:text="${rel.title}">相关标题</a>
+                                </h6>
+                                <p class="small text-muted mb-0" th:text="${rel.category?.name ?: '未分类'}">分类</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+/* AI 标签动效 */
+.ai-tag {
+    transition: all 0.3s ease;
+    background: linear-gradient(145deg, #f8f9fa, #e9ecef) !important;
+}
+
+.ai-tag:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    background: linear-gradient(145deg, #e3f2fd, #bbdefb) !important;
+    border-color: #90caf9 !important;
+}
+
+/* AI 摘要框动效 */
+.ai-summary-box {
+    background: linear-gradient(to right, rgba(13, 110, 253, 0.03), transparent);
+    transition: all 0.3s ease;
+}
+
+.ai-summary-box:hover {
+    background: linear-gradient(to right, rgba(13, 110, 253, 0.08), transparent);
+}
+
+@keyframes bounce-soft {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+
+.ai-bounce {
+    display: inline-block;
+    animation: bounce-soft 2s infinite ease-in-out;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

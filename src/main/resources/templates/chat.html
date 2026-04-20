@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0 d-flex flex-column" style="height:70vh">
+                    <div id="answer" class="p-4 flex-grow-1 overflow-auto">
+                        <div class="text-muted small">AI 将在这里给出学习建议与推荐资源。</div>
+                    </div>
+                    <div class="border-top p-3">
+                        <div class="input-group">
+                            <input id="question" type="text" class="form-control form-control-lg" placeholder="问我任何关于课程的内容，如：Spring 入门怎么学？">
+                            <button id="askBtn" class="btn btn-primary btn-lg"><i class="bi bi-send"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card border-0 shadow-sm mt-3">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3">相关课程资料</h5>
+                    <div id="materials" class="row g-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const materialsEl = document.getElementById('materials');
+    const answerEl = document.getElementById('answer');
+    const inputEl = document.getElementById('question');
+    const history = [];
+    let isProcessing = false;
+    
+    async function ask() {
+        if (isProcessing) return;
+        
+        const q = inputEl.value.trim();
+        if (!q) return;
+        
+        isProcessing = true;
+        // 清空输入框
+        inputEl.value = '';
+        
+        // 立即添加用户问题到历史并显示
+        const userMessage = { role: 'user', content: q };
+        history.push(userMessage);
+        renderAnswer(history);
+        
+        // 显示加载状态
+        const loadingEl = document.createElement('div');
+        loadingEl.className = 'mb-3 text-start';
+        loadingEl.innerHTML = `
+            <div class="d-flex align-items-start">
+                <div class="avatar me-3">
+                    <div class="avatar-circle bg-info text-white d-flex align-items-center justify-content-center">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="bg-light rounded-lg p-2">
+                        <span class="font-weight-bold">助手:</span> <span class="text-muted">正在为您检索相关课程资料...</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        answerEl.appendChild(loadingEl);
+        answerEl.scrollTop = answerEl.scrollHeight;
+        
+        materialsEl.innerHTML = '';
+        
+        // 准备发送的消息历史（用于连续对话）
+        const messages = history.map(h => h.role + ': ' + h.content).join('\n');
+        const form = new URLSearchParams();
+        form.append('question', messages);
+        form.append('continuous', 'true');
+        try {
+            const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form.toString() });
+            if (!res.ok) {
+                answerEl.innerHTML = '服务暂不可用，请稍后重试。';
+                isProcessing = false;
+                return;
+            }
+            const data = await res.json();
+            console.log('API response:', data);
+            console.log('Materials:', data.materials);
+            
+            // 添加AI回答到历史
+            const assistantMessage = { role: 'assistant', content: data.answer };
+            history.push(assistantMessage);
+            
+            // 重新渲染完整对话
+            renderAnswer(history);
+            renderMaterials(data.materials);
+            
+            // 显示AI提取的关键词提示
+            if (data.keywords && data.keywords.length > 0) {
+                const keywordHint = document.createElement('div');
+                keywordHint.className = 'mt-2 mb-3 small text-muted';
+                keywordHint.innerHTML = `<i class="bi bi-search me-1"></i>AI 提取关键词进行检索: ${data.keywords.map(k => `<span class="badge bg-light text-primary border me-1">${k}</span>`).join('')}`;
+                answerEl.appendChild(keywordHint);
+            }
+            
+            if (Array.isArray(data.materials) && data.materials.length) {
+                const links = data.materials.slice(0,3).map(m => `<a href="/materials/${m.id}" class="btn btn-link p-0 me-3">${escapeHtml(m.title)}</a>`).join('');
+                const wrap = document.createElement('div');
+                wrap.className = 'mt-2';
+                wrap.innerHTML = `<span class="badge bg-light text-dark border me-2">链接</span>${links}`;
+                answerEl.appendChild(wrap);
+            }
+            
+            answerEl.scrollTop = answerEl.scrollHeight;
+        } catch (e) {
+            console.error('Error:', e);
+            answerEl.innerHTML = '服务暂不可用，请稍后重试。';
+        } finally {
+            isProcessing = false;
+        }
+    }
+    
+    function renderAnswer(h) {
+        answerEl.innerHTML = h.map(m => `
+            <div class="mb-3 ${m.role === 'user' ? 'text-end' : 'text-start'}">
+                ${m.role === 'user' ? `
+                    <div class="d-flex align-items-start justify-content-end">
+                        <div class="flex-grow-1 me-3 max-w-[70%]">
+                            <div class="bg-primary text-white rounded-lg p-3">
+                                <span class="font-weight-bold">你:</span> ${escapeHtml(m.content)}
+                            </div>
+                        </div>
+                        <div class="avatar">
+                            <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center">
+                                <i class="bi bi-person"></i>
+                            </div>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="d-flex align-items-start">
+                        <div class="avatar me-3">
+                            <div class="avatar-circle bg-info text-white d-flex align-items-center justify-content-center">
+                                <i class="bi bi-robot"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 max-w-[70%]">
+                            <div class="bg-light rounded-lg p-3">
+                                <span class="font-weight-bold">助手:</span> ${escapeHtml(m.content)}
+                            </div>
+                        </div>
+                    </div>
+                `}
+            </div>
+        `).join('');
+    }
+    
+    function renderMaterials(list) {
+        materialsEl.innerHTML = '';
+        console.log('renderMaterials called with:', list);
+        if (Array.isArray(list)) {
+            console.log('List is array, length:', list.length);
+            list.forEach(m => {
+                console.log('Processing material:', m);
+                const col = document.createElement('div');
+                col.className = 'col-md-6';
+                const summaryText = (m.summary || '').substring(0, 200);
+                col.innerHTML = `
+                    <div class="card h-100 border-0 shadow-sm">
+                        <img src="${m.imageUrl || 'https://images.unsplash.com/photo-1517433456452-f9633a875f6f?w=1200&q=80'}" class="card-img-top" style="height:160px;object-fit:cover">
+                        <div class="card-body">
+                            <span class="badge bg-secondary mb-2">${m.category || ''}</span>
+                            <h6 class="fw-bold">${escapeHtml(m.title)}</h6>
+                            <p class="text-muted small text-truncate-3">${escapeHtml(summaryText)}</p>
+                            <div class="mt-2">
+                                ${m.tags ? m.tags.map(tag => `<span class="badge bg-light text-dark border me-1">${escapeHtml(tag)}</span>`).join('') : ''}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pb-3">
+                            <a href="/materials/${m.id}" class="btn btn-outline-primary btn-sm w-100">查看详情</a>
+                        </div>
+                    </div>
+                `;
+                materialsEl.appendChild(col);
+            });
+        } else {
+            console.log('List is not array:', typeof list);
+        }
+    }
+    
+    function escapeHtml(s){return s.replace(/[&<>'"]/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' }[c]));}
+    
+    document.getElementById('askBtn').addEventListener('click', ask);
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+</script>
+<style>
+    .avatar {
+        flex-shrink: 0;
+    }
+    
+    .avatar-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 18px;
+        font-weight: bold;
+    }
+    
+    .max-w-\[70\%\] {
+        max-width: 70%;
+    }
+    
+    /* 自定义滚动条 */
+    #answer::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    #answer::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 3px;
+    }
+    
+    #answer::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 3px;
+    }
+    
+    #answer::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+    
+    /* 消息气泡样式优化 */
+    .bg-primary.text-white.rounded-lg p-3 {
+        border-bottom-right-radius: 8px !important;
+    }
+    
+    .bg-light.rounded-lg p-3 {
+        border-bottom-left-radius: 8px !important;
+    }
+</style>
+</body>
+</html>

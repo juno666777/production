@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common :: header}"></head>
+<body>
+<nav th:replace="~{common :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="fw-bold"><i class="bi bi-file-earmark-text me-2"></i>资料库管理</h2>
+            <p class="text-muted">管理系统中所有的课程资料，支持查看详情及物理删除。</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/admin/materials" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>录入新资料
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>资料标题</th>
+                        <th>分类</th>
+                        <th>创建者</th>
+                        <th>发布时间</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="material : ${materials}">
+                        <td class="ps-4" th:text="${material.id}">1</td>
+                        <td>
+                            <a th:href="@{'/materials/' + ${material.id}}" target="_blank" class="fw-bold text-dark text-decoration-none" th:text="${material.title}">标题</a>
+                        </td>
+                        <td><span class="badge bg-light text-primary border" th:text="${material.category?.name ?: '未分类'}">分类</span></td>
+                        <td th:text="${material.user != null ? material.user.username : '系统'}">admin</td>
+                        <td class="small text-muted" th:text="${#dates.format(material.createdAt, 'yyyy-MM-dd HH:mm')}">时间</td>
+                        <td class="text-end pe-4">
+                            <a th:href="@{'/admin/materials/edit/' + ${material.id}}" class="btn btn-sm btn-outline-primary me-1">
+                                <i class="bi bi-pencil-square"></i> 编辑
+                            </a>
+                            <a th:href="@{'/admin/materials/' + ${material.id} + '/quiz'}" class="btn btn-sm btn-outline-success me-1">
+                                <i class="bi bi-patch-question"></i> 编辑考题
+                            </a>
+                            <form th:action="@{'/admin/materials/delete/' + ${material.id}}" method="post" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除这篇课程资料吗？该操作不可撤销！')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
