@@ -55,15 +55,15 @@
                                     </form>
                                     <a th:href="@{'/forum/' + ${post.id}}" class="text-muted text-decoration-none d-flex align-items-center">
                                         <i class="bi bi-chat-dots me-1"></i>
-                                        <span th:text="${post.comments.size()}">0</span>
+                                        <span th:text="${post.activeCommentCount}">0</span>
                                     </a>
                                 </div>
                                 <a th:href="@{'/forum/' + ${post.id}}" class="btn btn-light btn-sm rounded-pill px-3">查看详情</a>
                             </div>
 
                             <!-- 朋友圈风格：显示部分评论 -->
-                            <div class="comments-preview mt-3 bg-light rounded-3 p-3" th:if="${!#lists.isEmpty(post.comments)}">
-                                <div class="preview-comment mb-2 pb-2 border-bottom last-border-0" th:each="comment, iterStat : ${post.comments}" th:if="${iterStat.index < 3}">
+                            <div class="comments-preview mt-3 bg-light rounded-3 p-3" th:if="${post.activeCommentCount > 0}">
+                                <div class="preview-comment mb-2 pb-2 border-bottom last-border-0" th:each="comment, iterStat : ${post.activeComments}" th:if="${iterStat.index < 3}">
                                     <div class="d-flex align-items-start">
                                         <span class="fw-bold text-primary small me-2" th:text="${comment.user?.username + ':'}">用户名:</span>
                                         <div class="flex-grow-1">
@@ -72,7 +72,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <a th:if="${post.comments.size() > 3}" th:href="@{'/forum/' + ${post.id}}" class="small text-primary text-decoration-none fw-bold">查看全部 <span th:text="${post.comments.size()}">0</span> 条评论...</a>
+                                <a th:if="${post.activeCommentCount > 3}" th:href="@{'/forum/' + ${post.id}}" class="small text-primary text-decoration-none fw-bold">查看全部 <span th:text="${post.activeCommentCount}">0</span> 条评论...</a>
                             </div>
                         </div>
                     </div>
@@ -107,5 +107,6 @@
     </style>
 
     <div th:replace="~{common :: footer}"></div>
+    <div th:replace="~{common :: toast-script}"></div>
 </body>
 </html>

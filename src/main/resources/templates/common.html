@@ -462,15 +462,26 @@
             const toastEl = document.getElementById('liveToast');
             const toastMsg = document.getElementById('toastMessage');
             
+            if (!toastEl || !toastMsg) return;
+
+            // 重置样式
+            toastEl.classList.remove('bg-success', 'bg-danger');
+            
             if (type === 'danger') {
-                toastEl.classList.replace('bg-success', 'bg-danger');
+                toastEl.classList.add('bg-danger');
             } else {
-                toastEl.classList.replace('bg-danger', 'bg-success');
+                toastEl.classList.add('bg-success');
             }
             
             toastMsg.textContent = message;
-            const toast = new bootstrap.Toast(toastEl);
-            toast.show();
+            
+            // 确保 bootstrap 已加载
+            if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            } else {
+                console.error('Bootstrap Toast library not found');
+            }
         }
 
         // 自动检测 URL 参数显示提示
@@ -480,6 +491,7 @@
             if (urlParams.has('deleted')) showToast('资料已成功删除！');
             if (urlParams.has('passwordChanged')) showToast('登录密码修改成功！');
             if (urlParams.has('favorited')) showToast('收藏状态已更新！');
+            if (urlParams.has('error')) showToast(urlParams.get('error'), 'danger');
         });
         
         // 导航栏滚动效果

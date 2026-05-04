@@ -28,10 +28,30 @@ public class Post implements Serializable {
 
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Comment> comments = new ArrayList<>();
+    private Boolean isReported = false;
+
+    private Integer reportCount = 0;
+
+    private String reportReason;
 
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 20)
+    private List<Comment> comments = new ArrayList<>();
+
+    public List<Comment> getActiveComments() {
+        return comments.stream()
+                .filter(c -> c.getIsDeleted() == null || !c.getIsDeleted())
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    public long getActiveCommentCount() {
+        return comments.stream()
+                .filter(c -> c.getIsDeleted() == null || !c.getIsDeleted())
+                .count();
+    }
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 20)
     private List<PostLike> likes = new ArrayList<>();
 
     @PrePersist

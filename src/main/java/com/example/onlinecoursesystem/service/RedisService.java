@@ -105,6 +105,14 @@ public class RedisService {
         redisTemplate.opsForZSet().add(key, value, score);
     }
 
+    public Double zsetIncrementScore(String key, Object value, double delta) {
+        return redisTemplate.opsForZSet().incrementScore(key, value, delta);
+    }
+
+    public Double zsetScore(String key, Object value) {
+        return redisTemplate.opsForZSet().score(key, value);
+    }
+
     public Long zsetRemove(String key, Object... values) {
         return redisTemplate.opsForZSet().remove(key, values);
     }

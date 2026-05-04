@@ -20,6 +20,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class AiService {
@@ -39,9 +42,17 @@ public class AiService {
     private String baseUrl;
 
     public String chat(String question) {
+        return chat(null, question, 0.7); // 默认对话使用 0.7 温度
+    }
+
+    public String chat(String systemPrompt, String question) {
+        return chat(systemPrompt, question, 0.0); // 默认为判定任务使用 0.0 温度
+    }
+
+    public String chat(String systemPrompt, String question, double temperature) {
         lastError = null;
-        log.info("AI chat request: question={}, enabled={}, provider={}, model={}", 
-                question, enabled, provider, model);
+        log.info("AI chat request: system={}, question={}, temperature={}, enabled={}, provider={}, model={}", 
+                systemPrompt, question, temperature, enabled, provider, model);
         
         if (!enabled) {
             log.warn("AI is disabled");
@@ -50,9 +61,9 @@ public class AiService {
         
         try {
             if ("ollama".equalsIgnoreCase(provider)) {
-                return ollamaChat(question);
+                return ollamaChat(systemPrompt, question, temperature);
             } else {
-                return openaiChat(question);
+                return openaiChat(systemPrompt, question, temperature);
             }
         } catch (Exception e) {
             lastError = e.getMessage();
@@ -61,21 +72,21 @@ public class AiService {
         }
     }
 
-    private String ollamaChat(String question) {
+    private String ollamaChat(String systemPrompt, String question, double temperature) {
         try {
             String url = baseUrl + "/api/chat";
             log.info("Ollama URL: {}", url);
             
-            String body = buildOllamaRequest(question);
+            String body = buildOllamaRequest(systemPrompt, question, temperature);
             log.info("Ollama request body: {}", body);
             
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
             
-            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             log.info("Ollama response status: {}, body: {}", response.statusCode(), response.body());
             
             if (response.statusCode() >= 400) {
@@ -93,14 +104,37 @@ public class AiService {
         }
     }
 
-    private String buildOllamaRequest(String question) {
-        return "{"
-                + "\"model\":\"" + model + "\","
-                + "\"messages\":["
-                + "{\"role\":\"user\",\"content\":\"" + escape(question) + "\"}"
-                + "],"
-                + "\"stream\":false"
-                + "}";
+    private String buildOllamaRequest(String systemPrompt, String question, double temperature) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> request = new HashMap<>();
+            request.put("model", model);
+            request.put("stream", false);
+            
+            Map<String, Object> options = new HashMap<>();
+            options.put("temperature", temperature);
+            request.put("options", options);
+            
+            List<Map<String, String>> messages = new ArrayList<>();
+            if (systemPrompt != null && !systemPrompt.isEmpty()) {
+                Map<String, String> systemMsg = new HashMap<>();
+                systemMsg.put("role", "system");
+                systemMsg.put("content", systemPrompt);
+                messages.add(systemMsg);
+            }
+            
+            Map<String, String> userMsg = new HashMap<>();
+            userMsg.put("role", "user");
+            userMsg.put("content", question);
+            messages.add(userMsg);
+            
+            request.put("messages", messages);
+            
+            return mapper.writeValueAsString(request);
+        } catch (Exception e) {
+            log.error("Build Ollama request failed: {}", e.getMessage());
+            return "";
+        }
     }
 
     private String extractOllamaResponse(String json) {
@@ -127,7 +161,7 @@ public class AiService {
         }
     }
 
-    private String openaiChat(String question) {
+    private String openaiChat(String systemPrompt, String question, double temperature) {
         String key = System.getenv("OPENAI_API_KEY");
         if (key == null || key.isEmpty()) {
             log.warn("No OpenAI API key");
@@ -136,16 +170,16 @@ public class AiService {
         
         try {
             String url = baseUrl + "/v1/chat/completions";
-            String body = buildOpenAIRequest(question);
+            String body = buildOpenAIRequest(systemPrompt, question, temperature);
             
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .header("Authorization", "Bearer " + key)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
             
-            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             
             if (response.statusCode() >= 400) {
                 lastError = "status=" + response.statusCode();
@@ -161,11 +195,33 @@ public class AiService {
         }
     }
 
-    private String buildOpenAIRequest(String question) {
-        return "{"
-                + "\"model\":\"" + model + "\","
-                + "\"messages\":[{\"role\":\"user\",\"content\":\"" + escape(question) + "\"}]"
-                + "}";
+    private String buildOpenAIRequest(String systemPrompt, String question, double temperature) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> request = new HashMap<>();
+            request.put("model", model);
+            request.put("temperature", temperature);
+            
+            List<Map<String, String>> messages = new ArrayList<>();
+            if (systemPrompt != null && !systemPrompt.isEmpty()) {
+                Map<String, String> systemMsg = new HashMap<>();
+                systemMsg.put("role", "system");
+                systemMsg.put("content", systemPrompt);
+                messages.add(systemMsg);
+            }
+            
+            Map<String, String> userMsg = new HashMap<>();
+            userMsg.put("role", "user");
+            userMsg.put("content", question);
+            messages.add(userMsg);
+            
+            request.put("messages", messages);
+            
+            return mapper.writeValueAsString(request);
+        } catch (Exception e) {
+            log.error("Build OpenAI request failed: {}", e.getMessage());
+            return "";
+        }
     }
 
     private String extractOpenAIResponse(String json) {
@@ -184,14 +240,6 @@ public class AiService {
             log.error("Parse OpenAI JSON failed: {}", e.getMessage());
             return null;
         }
-    }
-
-    private String escape(String s) {
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 
     public String getLastError() {
@@ -223,27 +271,31 @@ public class AiService {
         try {
             String url = baseUrl + "/api/generate";
             
-            String body = "{"
-                    + "\"model\":\"" + model + "\","
-                    + "\"prompt\":\"" + escape(prompt) + "\","
-                    + "\"stream\":false,"
-                    + "\"options\":{\"temperature\":0.3}"
-                    + "}";
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, Object> requestMap = new HashMap<>();
+            requestMap.put("model", model);
+            requestMap.put("prompt", prompt);
+            requestMap.put("stream", false);
+            
+            Map<String, Object> options = new HashMap<>();
+            options.put("temperature", 0.3);
+            requestMap.put("options", options);
+            
+            String body = mapper.writeValueAsString(requestMap);
             
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
             
-            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             
             if (response.statusCode() >= 400) {
                 lastError = "status=" + response.statusCode();
                 return null;
             }
             
-            ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(response.body());
             
             if (root.has("response")) {

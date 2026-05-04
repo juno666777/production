@@ -27,6 +27,14 @@ public class Comment implements Serializable {
 
     private LocalDateTime createdAt;
 
+    private Boolean isReported = false;
+
+    private Boolean isDeleted = false;
+
+    private Integer reportCount = 0;
+
+    private String reportReason;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

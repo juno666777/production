@@ -19,18 +19,24 @@ public class CourseTagService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "tags")
+    @Cacheable(value = "tags_v2")
     public List<CourseTag> getAllTags() {
-        return courseTagRepository.findAll();
+        List<CourseTag> tags = courseTagRepository.findAll();
+        tags.forEach(tag -> {
+            if (tag.getMaterials() != null) {
+                tag.getMaterials().size();
+            }
+        });
+        return tags;
     }
 
-    @CacheEvict(value = "tags", allEntries = true)
+    @CacheEvict(value = "tags_v2", allEntries = true)
     public CourseTag createTag(CourseTag tag) {
         return courseTagRepository.save(tag);
     }
 
     @Transactional
-    @CacheEvict(value = "tags", allEntries = true)
+    @CacheEvict(value = "tags_v2", allEntries = true)
     public void deleteTag(Long id) {
         // 先删除关联表中的记录
         courseTagRepository.deleteMaterialTagAssociations(id);

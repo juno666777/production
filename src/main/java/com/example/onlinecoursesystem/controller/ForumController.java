@@ -14,6 +14,8 @@ import com.example.onlinecoursesystem.service.FileUploadService;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 @Controller
 @RequestMapping("/forum")
 @RequiredArgsConstructor
@@ -53,7 +55,11 @@ public class ForumController {
             post.setImageUrl(imageUrl);
         }
         
-        forumService.createPost(post, user);
+        try {
+            forumService.createPost(post, user);
+        } catch (Exception e) {
+            return "redirect:/forum/new?error=" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+        }
         return "redirect:/forum";
     }
 
@@ -95,7 +101,11 @@ public class ForumController {
             imageUrl = fileUploadService.uploadImage(image);
         }
         
-        forumService.addComment(id, content, imageUrl, user);
+        try {
+            forumService.addComment(id, content, imageUrl, user);
+        } catch (Exception e) {
+            return "redirect:/forum/" + id + "?error=" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+        }
         return "redirect:/forum/" + id;
     }
 
@@ -113,5 +123,79 @@ public class ForumController {
         User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
         forumService.deletePost(id, user);
         return "redirect:/forum";
+    }
+
+    @PostMapping("/{id}/report")
+    @ResponseBody
+    public Map<String, Object> reportPost(@PathVariable Long id,
+                                          @RequestParam String reason,
+                                          Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        if (authentication == null) {
+            result.put("success", false);
+            result.put("message", "Please login first");
+            return result;
+        }
+        
+        try {
+            User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
+            boolean deleted = forumService.reportPost(id, reason, user);
+            result.put("success", true);
+            result.put("aiDeleted", deleted);
+            result.put("message", deleted ? "AI判定帖子违规，已自动删除" : "举报已提交，AI判定暂未违规，已转交人工审核");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Report failed");
+        }
+        return result;
+    }
+
+    @PostMapping("/comment/{commentId}/report")
+    @ResponseBody
+    public Map<String, Object> reportComment(@PathVariable Long commentId,
+                                              @RequestParam String reason,
+                                              Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        if (authentication == null) {
+            result.put("success", false);
+            result.put("message", "Please login first");
+            return result;
+        }
+        
+        try {
+            User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
+            boolean deleted = forumService.reportComment(commentId, reason, user);
+            result.put("success", true);
+            result.put("aiDeleted", deleted);
+            result.put("message", deleted ? "AI判定内容违规，已自动删除" : "举报已提交，AI判定暂未违规，已转交人工审核");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Report failed");
+        }
+        return result;
+    }
+
+    @PostMapping("/comment/{commentId}/delete")
+    @ResponseBody
+    public Map<String, Object> deleteComment(@PathVariable Long commentId,
+                                 Authentication authentication) {
+        Map<String, Object> result = new HashMap<>();
+        
+        if (authentication == null) {
+            result.put("success", false);
+            result.put("message", "Please login first");
+            return result;
+        }
+        
+        try {
+            User user = userRepository.findByUsername(authentication.getName()).orElseThrow();
+            forumService.deleteComment(commentId, user);
+            result.put("success", true);
+            result.put("message", "Deleted successfully");
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("message", "Delete failed");
+        }
+        return result;
     }
 }

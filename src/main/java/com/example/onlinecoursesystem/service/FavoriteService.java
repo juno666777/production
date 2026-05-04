@@ -13,14 +13,14 @@ import java.util.concurrent.TimeUnit;
 public class FavoriteService {
 
     private static final String FAVORITE_KEY_PREFIX = "user:favorite:";
-    private static final String USER_FAVORITES_KEY_PREFIX = "user:favorites:";
+    private static final String USER_FAVORITES_KEY_PREFIX = "user:favorite s:";
 
     private final FavoriteRepository favoriteRepository;
     private final RedisService redisService;
 
     public FavoriteService(FavoriteRepository favoriteRepository, RedisService redisService) {
         this.favoriteRepository = favoriteRepository;
-        this.redisService = redisService;
+        this.redisService = redisService;  
     }
 
     public void toggleFavorite(User user, CourseMaterial material) {

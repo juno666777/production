@@ -30,9 +30,9 @@ public interface CourseMaterialRepository extends JpaRepository<CourseMaterial, 
     @Query("SELECT m FROM CourseMaterial m WHERE m.title LIKE %:keyword% OR m.content LIKE %:keyword%")
     Page<CourseMaterial> searchMaterials(@Param("keyword") String keyword, Pageable pageable);
     
-    @Query("SELECT DISTINCT m FROM CourseMaterial m LEFT JOIN FETCH m.tags")
+    @Query("SELECT DISTINCT m FROM CourseMaterial m")
     Page<CourseMaterial> findAllWithTags(Pageable pageable);
     
-    @Query("SELECT m FROM CourseMaterial m LEFT JOIN FETCH m.tags WHERE m.category.id = :categoryId")
+    @Query("SELECT m FROM CourseMaterial m WHERE m.category.id = :categoryId")
     Page<CourseMaterial> findByCategory_IdWithTags(@Param("categoryId") Long categoryId, Pageable pageable);
 }

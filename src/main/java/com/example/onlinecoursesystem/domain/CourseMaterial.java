@@ -36,12 +36,14 @@ public class CourseMaterial implements Serializable {
 
     private String imageUrl;
 
+    @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
 
     @JsonIgnore
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
+    @org.hibernate.annotations.BatchSize(size = 20)
     @JoinTable(
         name = "material_tags",
         joinColumns = @JoinColumn(name = "material_id"),

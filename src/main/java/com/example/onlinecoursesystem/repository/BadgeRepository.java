@@ -9,5 +9,6 @@ import java.util.Optional;
 public interface BadgeRepository extends JpaRepository<Badge, Long> {
 
     Optional<Badge> findByMaterial(CourseMaterial material);
+    void deleteByMaterial(CourseMaterial material);
 }
 

@@ -15,7 +15,7 @@ import java.util.Optional;
 
 @Controller
 @RequestMapping("/admin/rewards")
-public class AdminRewardController {
+public class AdminRewardController { 
 
     private final RewardRepository rewardRepository;
 
@@ -23,6 +23,8 @@ public class AdminRewardController {
         this.rewardRepository = rewardRepository;
     }
 
+
+    // 显示奖励列表
     @GetMapping
     public String listRewards(Model model) {
         List<Reward> rewards = rewardRepository.findAll();
@@ -30,6 +32,7 @@ public class AdminRewardController {
         return "admin-rewards";
     }
 
+    // 创建奖励
     @PostMapping
     public String createReward(@RequestParam String name,
                                @RequestParam(required = false) String description,
@@ -47,6 +50,7 @@ public class AdminRewardController {
         return "redirect:/admin/rewards?saved";
     }
 
+    // 编辑奖励
     @PostMapping("/{id}/edit")
     public String editReward(@PathVariable Long id,
                              @RequestParam String name,
@@ -65,6 +69,7 @@ public class AdminRewardController {
         return "redirect:/admin/rewards?saved";
     }
 
+    // 删除奖励
     @PostMapping("/{id}/delete")
     public String deleteReward(@PathVariable Long id) {
         rewardRepository.deleteById(id);

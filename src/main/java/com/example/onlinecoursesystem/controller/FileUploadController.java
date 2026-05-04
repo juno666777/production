@@ -36,6 +36,7 @@ public class FileUploadController {
         }
     }
     
+    // 上传文件
     @PostMapping("/admin/upload")
     public ResponseEntity<Map<String, Object>> handleFileUpload(@RequestParam("file") MultipartFile file) {
         Map<String, Object> response = new HashMap<>();

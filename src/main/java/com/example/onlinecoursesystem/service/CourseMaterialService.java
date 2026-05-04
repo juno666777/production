@@ -4,9 +4,7 @@ import com.example.onlinecoursesystem.domain.CourseMaterial;
 import com.example.onlinecoursesystem.domain.Favorite;
 import com.example.onlinecoursesystem.domain.User;
 import com.example.onlinecoursesystem.domain.UserAction;
-import com.example.onlinecoursesystem.repository.CourseMaterialRepository;
-import com.example.onlinecoursesystem.repository.FavoriteRepository;
-import com.example.onlinecoursesystem.repository.UserActionRepository;
+import com.example.onlinecoursesystem.repository.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.cache.annotation.CacheEvict;
@@ -34,13 +32,17 @@ public class CourseMaterialService {
     private static final Logger log = LoggerFactory.getLogger(CourseMaterialService.class);
 
     // 缓存名称
-    private static final String CACHE_NAME = "courseMaterials";
+    private static final String CACHE_NAME = "courseMaterials_v2";
     private static final String HOT_MATERIALS_KEY = "hot:materials";
     private static final String MATERIAL_COUNT_KEY = "material:count";
 
     private final CourseMaterialRepository courseMaterialRepository;
     private final UserActionRepository userActionRepository;
     private final FavoriteRepository favoriteRepository;
+    private final CourseQuizQuestionRepository courseQuizQuestionRepository;
+    private final CourseQuizAttemptRepository courseQuizAttemptRepository;
+    private final UserWrongQuestionRepository userWrongQuestionRepository;
+    private final BadgeRepository badgeRepository;
     private final AiService aiService;
     private final RedisService redisService;
     
@@ -50,38 +52,61 @@ public class CourseMaterialService {
     public CourseMaterialService(CourseMaterialRepository courseMaterialRepository, 
                                UserActionRepository userActionRepository,
                                FavoriteRepository favoriteRepository,
+                               CourseQuizQuestionRepository courseQuizQuestionRepository,
+                               CourseQuizAttemptRepository courseQuizAttemptRepository,
+                               UserWrongQuestionRepository userWrongQuestionRepository,
+                               BadgeRepository badgeRepository,
                                AiService aiService,
                                RedisService redisService) {
         this.courseMaterialRepository = courseMaterialRepository;
         this.userActionRepository = userActionRepository;
         this.favoriteRepository = favoriteRepository;
+        this.courseQuizQuestionRepository = courseQuizQuestionRepository;
+        this.courseQuizAttemptRepository = courseQuizAttemptRepository;
+        this.userWrongQuestionRepository = userWrongQuestionRepository;
+        this.badgeRepository = badgeRepository;
         this.aiService = aiService;
         this.redisService = redisService;
     }
 
     @Cacheable(value = CACHE_NAME, key = "'all'")
+    @Transactional(readOnly = true)
     public List<CourseMaterial> getAllMaterials() {
-        return courseMaterialRepository.findAll();
+        List<CourseMaterial> materials = courseMaterialRepository.findAll();
+        materials.forEach(m -> m.getTags().size());
+        return materials;
     }
 
     @Cacheable(value = CACHE_NAME, key = "'page:' + #pageable.pageNumber")
+    @Transactional(readOnly = true)
     public Page<CourseMaterial> getMaterialsPage(Pageable pageable) {
-        return courseMaterialRepository.findAllWithTags(pageable);
+        Page<CourseMaterial> page = courseMaterialRepository.findAllWithTags(pageable);
+        page.getContent().forEach(m -> m.getTags().size()); // 强制初始化延迟加载的标签
+        return page;
     }
 
     @Cacheable(value = CACHE_NAME, key = "'category:' + #categoryId + ':page:' + #pageable.pageNumber")
+    @Transactional(readOnly = true)
     public Page<CourseMaterial> getMaterialsByCategory(Long categoryId, Pageable pageable) {
-        return courseMaterialRepository.findByCategory_IdWithTags(categoryId, pageable);
+        Page<CourseMaterial> page = courseMaterialRepository.findByCategory_IdWithTags(categoryId, pageable);
+        page.getContent().forEach(m -> m.getTags().size()); // 强制初始化延迟加载的标签
+        return page;
     }
 
     @Cacheable(value = CACHE_NAME, key = "'tag:' + #tagId + ':page:' + #pageable.pageNumber")
+    @Transactional(readOnly = true)
     public Page<CourseMaterial> getMaterialsByTag(Long tagId, Pageable pageable) {
-        return courseMaterialRepository.findByTags_IdWithTags(tagId, pageable);
+        Page<CourseMaterial> page = courseMaterialRepository.findByTags_IdWithTags(tagId, pageable);
+        page.getContent().forEach(m -> m.getTags().size()); // 强制初始化延迟加载的标签
+        return page;
     }
 
     @Cacheable(value = CACHE_NAME, key = "'search:' + #keyword + ':page:' + #pageable.pageNumber")
+    @Transactional(readOnly = true)
     public Page<CourseMaterial> searchMaterials(String keyword, Pageable pageable) {
-        return courseMaterialRepository.searchMaterials(keyword, pageable);
+        Page<CourseMaterial> page = courseMaterialRepository.searchMaterials(keyword, pageable);
+        page.getContent().forEach(m -> m.getTags().size()); // 强制初始化延迟加载的标签
+        return page;
     }
 
     public Page<CourseMaterial> searchMaterialsByTags(Set<Long> tagIds, Pageable pageable) {
@@ -194,6 +219,7 @@ public class CourseMaterialService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public Optional<CourseMaterial> getMaterialById(Long id) {
         String cacheKey = "material:" + id;
         try {
@@ -207,6 +233,7 @@ public class CourseMaterialService {
         
         Optional<CourseMaterial> material = courseMaterialRepository.findById(id);
         material.ifPresent(m -> {
+            m.getTags().size(); // 强制初始化
             try {
                 redisService.set(cacheKey, m, 30, TimeUnit.MINUTES);
             } catch (Exception e) {
@@ -237,18 +264,35 @@ public class CourseMaterialService {
         CourseMaterial material = courseMaterialRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("课程资料不存在: " + id));
         
-        List<Favorite> favorites = favoriteRepository.findAll().stream()
-                .filter(f -> f.getMaterial() != null && f.getMaterial().getId().equals(id))
-                .collect(Collectors.toList());
-        favoriteRepository.deleteAll(favorites);
-        log.info("Deleted {} favorites for material {}", favorites.size(), id);
+        // 1. 删除收藏记录
+        favoriteRepository.deleteByMaterial(material);
+        log.info("Deleted favorites for material {}", id);
         
-        List<UserAction> userActions = userActionRepository.findAll().stream()
-                .filter(ua -> ua.getMaterial() != null && ua.getMaterial().getId().equals(id))
-                .collect(Collectors.toList());
-        userActionRepository.deleteAll(userActions);
-        log.info("Deleted {} user actions for material {}", userActions.size(), id);
+        // 2. 删除用户行为记录
+        userActionRepository.deleteByMaterial(material);
+        log.info("Deleted user actions for material {}", id);
+
+        // 3. 删除测验题目
+        courseQuizQuestionRepository.deleteByMaterial(material);
+        log.info("Deleted quiz questions for material {}", id);
+
+        // 4. 删除测验尝试记录
+        courseQuizAttemptRepository.deleteByMaterial(material);
+        log.info("Deleted quiz attempts for material {}", id);
+
+        // 5. 删除用户错题记录
+        userWrongQuestionRepository.deleteByMaterial(material);
+        log.info("Deleted user wrong questions for material {}", id);
+
+        // 6. 处理相关的勋章（将勋章的 material_id 置为空，或者删除勋章）
+        // 这里选择将 material_id 置为空，因为勋章可能是通用的
+        badgeRepository.findByMaterial(material).ifPresent(badge -> {
+            badge.setMaterial(null);
+            badgeRepository.save(badge);
+        });
+        log.info("Handled badges for material {}", id);
         
+        // 7. 最后删除课程资料本身
         courseMaterialRepository.delete(material);
         log.info("Deleted material {}", id);
         

@@ -1,0 +1,69 @@
+这是一个 Spring Boot 应用的日志，包含两个关键信息：
+1. 问题解析成功但数量为 0
+plain
+复制
+Successfully parsed 0 new questions
+Final question count: 1
+AI 服务尝试解析新题目，但没有解析到任何新题
+最终题库中只剩 1 道题（可能是旧题或默认题）
+建议：检查输入的文本/文件内容是否符合预期的题目格式，或查看 AiService 中的解析逻辑是否对输入格式有特定要求
+2. Hibernate 懒加载异常（核心问题）
+plain
+复制
+Redis get failed, fallback to DB: Could not read JSON: 
+failed to lazily initialize a collection: could not initialize proxy - no Session
+这是经典的 Hibernate LazyInitializationException，发生在 CourseMaterial → User → roles 的级联加载过程中。
+原因
+当从 Redis 缓存读取 CourseMaterial 对象反序列化时，关联的 User 对象中的 roles 集合是懒加载代理（lazy proxy）。由于此时 Hibernate Session 已关闭，无法初始化该集合。
+解决方案
+方案 A：在序列化到 Redis 前强制初始化（推荐）
+java
+复制
+// 在存入 Redis 前，手动初始化关联集合
+Hibernate.initialize(courseMaterial.getUser().getRoles());
+// 或使用 JOIN FETCH 在查询时一并加载
+方案 B：将关联改为 EAGER 加载（不推荐，影响性能）
+java
+复制
+@OneToMany(fetch = FetchType.EAGER)
+private Set<Role> roles;
+方案 C：使用 DTO 传输，避免直接序列化实体
+java
+复制
+// 不缓存完整实体，而是缓存 DTO
+CourseMaterialDTO dto = convertToDTO(courseMaterial);
+redisTemplate.opsForValue().set(key, dto);
+方案 D：配置 OpenSessionInViewFilter（临时方案）
+在 application.yml 中：
+yaml
+复制
+spring:
+  jpa:
+    open-in-view: true
+但这会延长 Session 生命周期，高并发下不推荐。
+最可能的根因
+CourseMaterial 实体被直接放入 Redis，而其中的 User 关联对象带有未初始化的懒加载集合。建议检查 CourseMaterialService 中缓存写入的逻辑，在存储前确保所有需要的数据已加载，或使用 DTO 隔离持久层实体。
+
+
+
+
+已经修复了无法删除课程资料的问题。
+
+问题原因分析 经排查，删除课程资料失败的主要原因是 数据库外键约束冲突 。
+课程资料（CourseMaterial）被多个其他模块引用，包括：
+
+- 测验系统 ：测验题目（CourseQuizQuestion）和用户的测验尝试记录（CourseQuizAttempt）。
+- 错题本 ：用户的错题记录（UserWrongQuestion）。
+- 勋章系统 ：与资料关联的勋章（Badge）。
+- 互动记录 ：收藏（Favorite）和用户行为（UserAction）。
+原有的删除代码只清理了“收藏”和“行为记录”，且清理方式非常低效（全表扫描），导致当资料存在测验题或错题记录时，数据库会因为外键保护而拒绝删除操作。
+
+修复方案
+
+1. 扩展数据访问层 ：在 FavoriteRepository 、 UserActionRepository 、 CourseQuizQuestionRepository 等 6 个 Repository 中增加了 deleteByMaterial 方法，实现了基于资料实体的批量删除。
+2. 重构删除逻辑 ：在 CourseMaterialService.java 中重写了 deleteMaterial 方法：
+   - 全量清理 ：现在在删除资料前，会依次自动清理所有关联的测验题、测验记录、错题记录等。
+   - 勋章解绑 ：对于关联的勋章，采取了“解绑”策略（将勋章的资料关联设为 null），确保已获得勋章的用户不会因为资料删除而丢失勋章。
+   - 效率提升 ：将原有的 findAll().stream().filter() 低效逻辑替换为数据库层面的批量删除，大幅提升了操作速度。
+3. 安全性增强 ：所有删除操作都在同一个 @Transactional 事务中完成，确保数据的一致性。
+修复效果 现在你可以正常删除任何课程资料了，系统会自动帮你处理好所有的关联数据清理工作。

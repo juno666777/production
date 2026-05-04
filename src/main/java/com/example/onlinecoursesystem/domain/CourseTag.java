@@ -22,8 +22,9 @@ public class CourseTag implements Serializable {
     @Column(nullable = false, unique = true)
     private String name;
 
+    //
     @JsonIgnore
-    @ManyToMany(mappedBy = "tags", fetch = FetchType.EAGER)
+    @ManyToMany(mappedBy = "tags", fetch = FetchType.LAZY)
     private Set<CourseMaterial> materials;
 
     @Column(name = "created_at", updatable = false)

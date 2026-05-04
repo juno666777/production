@@ -3,14 +3,13 @@ package com.example.onlinecoursesystem.controller;
 import com.example.onlinecoursesystem.domain.CourseCategory;
 import com.example.onlinecoursesystem.domain.CourseMaterial;
 import com.example.onlinecoursesystem.domain.CourseTag;
-import com.example.onlinecoursesystem.domain.UserAction;
-import com.example.onlinecoursesystem.domain.Role;
-import com.example.onlinecoursesystem.repository.UserActionRepository;
 import com.example.onlinecoursesystem.repository.RoleRepository;
 import com.example.onlinecoursesystem.repository.UserRepository;
 import com.example.onlinecoursesystem.service.CourseCategoryService;
 import com.example.onlinecoursesystem.service.CourseMaterialService;
 import com.example.onlinecoursesystem.service.CourseTagService;
+import com.example.onlinecoursesystem.service.RedisService;
+import com.example.onlinecoursesystem.service.UserActionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -29,21 +28,24 @@ public class AdminController {
     private final CourseCategoryService courseCategoryService;
     private final CourseTagService courseTagService;
     private final UserRepository userRepository;
-    private final UserActionRepository userActionRepository;
     private final RoleRepository roleRepository;
+    private final RedisService redisService;
+    private final UserActionService userActionService;
 
     public AdminController(CourseMaterialService courseMaterialService, 
                            CourseCategoryService courseCategoryService,
                            CourseTagService courseTagService,
                            UserRepository userRepository,
-                           UserActionRepository userActionRepository,
-                           RoleRepository roleRepository) {
+                           RoleRepository roleRepository,
+                           RedisService redisService,
+                           UserActionService userActionService) {
         this.courseMaterialService = courseMaterialService;
         this.courseCategoryService = courseCategoryService;
         this.courseTagService = courseTagService;
         this.userRepository = userRepository;
-        this.userActionRepository = userActionRepository;
         this.roleRepository = roleRepository;
+        this.redisService = redisService;
+        this.userActionService = userActionService;
     }
 
     @GetMapping
@@ -53,14 +55,21 @@ public class AdminController {
         model.addAttribute("tagCount", courseTagService.getAllTags().size());
         model.addAttribute("userCount", userRepository.count());
         
-        // 统计最受欢迎的资料 (基于 UserAction 点击量)
-        Map<CourseMaterial, Long> popularityMap = userActionRepository.findAll().stream()
-                .collect(Collectors.groupingBy(UserAction::getMaterial, Collectors.counting()));
-        
-        List<Map.Entry<CourseMaterial, Long>> popularList = popularityMap.entrySet().stream()
-                .sorted(Map.Entry.<CourseMaterial, Long>comparingByValue()  .reversed())
-                .limit(5)
-                .collect(Collectors.toList());
+        // 从 Redis ZSet 获取热门资料排行
+        List<Object> topMaterialIds = userActionService.getTopPopularMaterials(5);
+        List<Map.Entry<CourseMaterial, Long>> popularList = new java.util.ArrayList<>();
+        for (Object id : topMaterialIds) {
+            try {
+                Long materialId = Long.parseLong(id.toString());
+                CourseMaterial material = courseMaterialService.getMaterialById(materialId).orElse(null);
+                if (material != null) {
+                    Double score = redisService.zsetScore("material:popularity", id.toString());
+                    popularList.add(Map.entry(material, score != null ? score.longValue() : 0L));
+                }
+            } catch (Exception e) {
+                // ignore
+            }
+        }
         model.addAttribute("popularMaterials", popularList);
         
         // 为图表准备数据
@@ -84,6 +93,15 @@ public class AdminController {
         return "admin-categories";
     }
 
+    // 添加分类
+    @GetMapping("/categories/add")
+    public String addCategoryPage(Model model) {
+        model.addAttribute("categories", courseCategoryService.getAllCategories());
+        return "admin-categories-add"; 
+    }
+
+
+    // 保存分类
     @PostMapping("/categories")
     public String addCategory(@RequestParam String name, @RequestParam String description) {
         CourseCategory category = new CourseCategory();
@@ -229,6 +247,12 @@ public class AdminController {
             userRepository.save(u);
         });
         return "redirect:/admin/users?roleRemoved";
+    }
+
+    @PostMapping("/sync-view-counts")
+    public String syncViewCounts() {
+        userActionService.syncViewCountsToRedis();
+        return "redirect:/admin?synced";
     }
 
     // 标签管理

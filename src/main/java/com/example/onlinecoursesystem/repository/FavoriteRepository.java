@@ -12,4 +12,5 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     List<Favorite> findByUserOrderByCreatedAtDesc(User user);
     Optional<Favorite> findByUserAndMaterial(User user, CourseMaterial material);
     boolean existsByUserAndMaterial(User user, CourseMaterial material);
+    void deleteByMaterial(CourseMaterial material);
 }
